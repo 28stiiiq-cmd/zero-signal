@@ -17,6 +17,7 @@ run_test() {
   grep -Fxq "ZERO SIGNAL ${script%_test} OK" "$tmp/$name.log"
 }
 run_test state . state_test
+run_test layout . layout_test
 run_test play . smoke
 godot --headless --export-debug Android "$tmp/export.apk" 2>&1 | tee "$tmp/export.log"
 if [[ -n ${ZERO_KEYSTORE:-} ]]; then

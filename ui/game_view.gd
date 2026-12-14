@@ -178,9 +178,10 @@ func confirm():
 	clear(true,true)
 	var body = column(316)
 	section(body,cfg.word("new"))
-	var msg = label(body,cfg.word("replace"),Vector2(0,108),24)
+	var msg = label(body,"",Vector2(0,108),24)
 	msg.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	msg.size = Vector2(511,93)
+	msg.text = cfg.word("replace")
 	button(body,"back",cfg.word("back"),Vector2(-8,226),Vector2(225,60),true)
 	button(body,"reset",cfg.word("yes"),Vector2(241,226),Vector2(295,60))
 
@@ -260,9 +261,11 @@ func dialogue(story, timed):
 	var body = place(safe,Control.new(),Vector2(-585,base_y),Vector2(540,444),Vector2(1,.5))
 	rect(body,Vector2(0,10),Vector2(32,3),AMBER)
 	label(body,cfg.word(story.line.speaker),Vector2(45,-2),19,AMBER,true)
-	var text = label(body,cfg.local(story.line.text),Vector2(0,46),int(cfg.values.size)+3)
+	var text = label(body,"",Vector2(0,46),int(cfg.values.size)+3)
 	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	text.size = Vector2(537,157)
+	text.name = "Subtitle"
+	text.text = cfg.local(story.line.text)
 	if story.id == "terminal":
 		button(body,"cancel",cfg.word("close"),Vector2(486,-14),Vector2(55,55))
 	if timed and story.seconds > 0:
@@ -273,7 +276,10 @@ func dialogue(story, timed):
 			var option = story.options[i]
 			button(body,"pick",cfg.local(option.text),Vector2(-8,157+i*69),Vector2(545,59),false,i,22)
 	else:
-		button(body,"advance",cfg.word("next"),Vector2(-8,223),Vector2(248,60),true)
+		var more = button(body,"advance",cfg.word("next"),Vector2(-8,223),Vector2(248,60),true)
+		var below_text = func(): more.position.y = text.position.y+text.size.y+20
+		text.resized.connect(below_text)
+		below_text.call()
 
 func summary(data,story,ok):
 	clear(true,true)

@@ -29,4 +29,4 @@ func update_walls():
 		walls.North.visible = eye.z > -2.63
 		walls.East.visible = eye.x < 3.93
 	shell.get_node("Desk").visible = not (eye.x > 1.11 and eye.z < -2.05 and player.position.z > -2.44)
-	shell.get_node("Table").visible = not (eye.x < -3.1 and absf(eye.z-.38) < .84)
+	shell.get_node("Table").visible = not (eye.x < -2.57 and absf(eye.z-.38) < .93)
