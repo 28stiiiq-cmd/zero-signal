@@ -2,7 +2,13 @@ name: Build Android APK
 on:
   workflow_dispatch:
   push:
-    branches: [main, 'fix/android-arm64', 'feature/visual-0.2.0']
+    branches: [main, 'fix/**', 'feature/**']
+    paths-ignore:
+      - '**/*.md'
+      - 'docs/**'
+concurrency:
+  group: android-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'push' }}
 permissions:
   contents: read
 jobs:
@@ -20,21 +26,12 @@ jobs:
       - uses: android-actions/setup-android@v3
         with:
           packages: 'platform-tools platforms;android-34 build-tools;34.0.0'
+      - uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/godot-android
+          key: godot-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('ci/installed.sha512', 'ci/godot.sha512') }}
       - name: Install verified Godot 4.4.1 and Android templates
-        run: |
-          set -euo pipefail
-          base=https://github.com/godotengine/godot-builds/releases/download/4.4.1-stable
-          dest="$HOME/.local/share/godot/export_templates/4.4.1.stable"
-          cd "$RUNNER_TEMP"
-          while read -r hash file; do
-            curl --retry 3 -fsSL "$base/$file" -o "$file"
-          done < "$GITHUB_WORKSPACE/ci/godot.sha512"
-          sha512sum -c "$GITHUB_WORKSPACE/ci/godot.sha512"
-          unzip -q Godot_v4.4.1-stable_linux.x86_64.zip
-          install -D Godot_v4.4.1-stable_linux.x86_64 "$RUNNER_TEMP/bin/godot"
-          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
-          mkdir -p "$dest"
-          unzip -jq Godot_v4.4.1-stable_export_templates.tpz 'templates/android_*.apk' templates/version.txt -d "$dest"
+        run: bash ci/setup-engine.sh
       - name: Configure SDK and temporary test key
         run: |
           set -euo pipefail
@@ -53,15 +50,6 @@ jobs:
           export/android/debug_keystore_user = "androiddebugkey"
           export/android/debug_keystore_pass = "android"
           SETTINGS
-      - name: Test source and APK with disposable signing
-        env:
-          CHECK_ONLY: '1'
-        run: bash ci/build.sh
-      - uses: actions/upload-artifact@v4
-        with:
-          name: ZERO_SIGNAL_v0.2.0-verification
-          path: build/verification.log
-          if-no-files-found: error
       - name: Prepare persistent test key on manual release runs
         if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
         env:
@@ -75,15 +63,25 @@ jobs:
           printf '%s' "${KEY_PASSWORD:?}" > "$RUNNER_TEMP/zero.pass"
           echo "ZERO_KEYSTORE=$RUNNER_TEMP/zero.p12" >> "$GITHUB_ENV"
           echo "ZERO_PASSWORD_FILE=$RUNNER_TEMP/zero.pass" >> "$GITHUB_ENV"
-      - name: Build with pinned signing identity
-        if: env.ZERO_KEYSTORE != ''
-        run: bash ci/build.sh
+      - name: Test, export once and verify packaged game
+        run: |
+          source ci/version.sh
+          echo "GAME_VERSION=$version" >> "$GITHUB_ENV"
+          if [[ -z "${ZERO_KEYSTORE:-}" ]]; then export CHECK_ONLY=1; fi
+          bash ci/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ZERO_SIGNAL_v${{ env.GAME_VERSION }}-verification
+          path: |
+            build/verification.log
+            build/report.md
+          if-no-files-found: error
       - uses: actions/upload-artifact@v4
         if: env.ZERO_KEYSTORE != ''
         with:
-          name: ZERO_SIGNAL_v0.2.0-Android-arm64
+          name: ZERO_SIGNAL_v${{ env.GAME_VERSION }}-Android-arm64
           path: |
-            build/ZERO_SIGNAL_v0.2.0.apk
-            build/ZERO_SIGNAL_v0.2.0.apk.sha256
+            build/ZERO_SIGNAL_v*.apk
+            build/ZERO_SIGNAL_v*.apk.sha256
           if-no-files-found: error
           compression-level: 0

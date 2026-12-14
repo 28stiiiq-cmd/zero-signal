@@ -54,7 +54,7 @@ func run():
 	await frames(3)
 	player = game.scenes.current.player
 	assert(game.mode == "play" and game.scenes.current.nearest() == null)
-	assert(player.pose.rig.get_bone_count() == 17)
+	assert(player.pose.rig.get_bone_count() == 20)
 	assert(game.scenes.current.find_children("*","MeshInstance3D",true,false).size() >= 10)
 	for mesh in game.scenes.current.find_children("*","MeshInstance3D",true,false):
 		assert(not mesh.mesh is BoxMesh)
@@ -85,6 +85,18 @@ func run():
 	assert(player.position.x < 4.2 and player.position.x > 3.9)
 	button("use")
 	assert(game.story.id == "locked" and player.in_portrait and player.camera.h_offset > 0)
+	assert(player.pose.tag.get_parent().bone_name == "Spine")
+	var lens = player.camera.fov
+	var moving_mouth = false
+	for i in 28:
+		await physics_frame
+		if player.pose.opening > .3: moving_mouth = true
+	assert(moving_mouth and player.camera.fov < lens)
+	game.back()
+	var paused_at = player.camera.shot_time
+	await frames(5)
+	button("resume")
+	assert(player.camera.shot_time == paused_at)
 	button("advance")
 	assert(not player.in_portrait and player.camera.h_offset == 0)
 	for key in ["mirror","window","photo"]:
@@ -132,6 +144,9 @@ func run():
 	Input.action_release("ui_up")
 	button("use")
 	assert(game.story.id == "voice")
+	await frames(150)
+	assert(is_equal_approx(game.scenes.current.player.camera.fov,42.0))
+	assert(game.scenes.current.player.pose.opening == 0.0)
 	button("advance")
 	assert(game.story.options.size() == 4)
 	button("pick3")
