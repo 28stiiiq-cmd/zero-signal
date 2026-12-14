@@ -19,9 +19,9 @@ fi
 python3 - "$apk" <<'PY'
 import sys, zipfile
 with zipfile.ZipFile(sys.argv[1]) as apk:
-    for name in ['cinematics/prologue.gdc','cinematics/portrait.gdc','assets/models/tag.scn','assets/models/kai.scn','assets/models/studio.scn','assets/models/landing.scn','dialogues/ep01.json','localization/ui.json','assets/fonts/russoone.txt','assets/fonts/manrope.txt','project.binary', 'main.gdc', 'main.tscn.remap', 'GODOT-LICENSE.txt', 'GODOT-COPYRIGHT.txt']:
+    for name in ['episodes/ep01/street.gdc','assets/models/district.scn','assets/models/cab.scn','assets/models/skimmer.scn','assets/models/tram.scn','assets/models/drone.scn','assets/models/walker.scn','cinematics/prologue.gdc','cinematics/portrait.gdc','assets/models/tag.scn','assets/models/kai.scn','assets/models/studio.scn','assets/models/landing.scn','dialogues/ep01.json','localization/ui.json','assets/fonts/russoone.txt','assets/fonts/manrope.txt','project.binary', 'main.gdc', 'main.tscn.remap', 'GODOT-LICENSE.txt', 'GODOT-COPYRIGHT.txt']:
         assert apk.getinfo('assets/' + name).file_size > 0, name
-    for asset in ["alloy","lisa","level","metro","wave","avenue","shift"]:
+    for asset in ["soup","record","line","clinic","night","pickup","dock","alloy","lisa","level","metro","wave","avenue","shift"]:
         assert any(n.startswith("assets/.godot/imported/"+asset+".png-") and n.endswith(".ctex") for n in apk.namelist()),asset
     assert b'--use_apk_expansion' not in apk.read('assets/_cl_')
     for lib in ['libgodot_android.so', 'libc++_shared.so']:

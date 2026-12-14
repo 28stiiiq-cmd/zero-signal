@@ -1,6 +1,7 @@
 extends CharacterBody3D
 
 var yaw := 0.0
+var min_pitch := .08
 var elevation := 0.32
 var sensitivity := 1.0
 var camera := preload("res://cinematics/portrait.gd").new()
@@ -33,7 +34,7 @@ func aim():
 
 func orbit(delta: Vector2):
 	yaw = wrapf(yaw-delta.x*0.005*sensitivity,-PI,PI)
-	elevation = clampf(elevation+delta.y*0.004*sensitivity,0.08,1.08)
+	elevation = clampf(elevation+delta.y*0.004*sensitivity,min_pitch,1.08)
 	aim()
 
 func touch(event: InputEvent, center: Vector2) -> bool:

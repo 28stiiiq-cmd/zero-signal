@@ -194,11 +194,24 @@ func pause_screen():
 		button(body,key,cfg.word(key),Vector2(-8,112+i*72),Vector2(356,60),i==0)
 		i += 1
 
+var floor_count
+func arrival(route):
+	clear()
+	shade(Color(INK,.98),Color(INK,0),true).anchor_bottom = .24
+	var base = place(safe,Control.new(),Vector2(45,-160),Vector2(670,117),Vector2(0,1))
+	rect(base,Vector2.ZERO,base.size,Color(INK,.88))
+	rect(base,Vector2.ZERO,Vector2(6,117),AMBER)
+	floor_count = label(base,"47",Vector2(26,12),68,AMBER,true)
+	label(base,cfg.word("street"),Vector2(155,20),26,WHITE,true)
+	label(base,cfg.word("via_"+route),Vector2(155,65),21,MINT)
+	var slot = place(safe,Control.new(),Vector2(-259,-118),Vector2(225,64),Vector2.ONE)
+	button(slot,"skip",cfg.word("skip"),Vector2.ZERO,slot.size,false,-1,19)
+
 func hud(room,data):
 	clear()
 	shade(Color(INK,.9),Color(INK,0),true).anchor_bottom = .24
-	var task = "ride" if data.room == "corridor" else ("leave" if data.choices.has("order") else "answer")
-	var focus = {"ride":"lift","leave":"door","answer":"terminal"}[task]
+	var task = "find" if data.room == "street" else "ride" if data.room == "corridor" else ("leave" if data.choices.has("order") else "answer")
+	var focus = {"find":"pickup","ride":"lift","leave":"door","answer":"terminal"}[task]
 	var plaque = place(safe,Control.new(),Vector2(17,10),Vector2(426,75))
 	label(plaque,cfg.word(data.room),Vector2(0,0),15,AMBER,true)
 	var objective = label(plaque,cfg.word(task),Vector2(0,23),21)
@@ -241,10 +254,13 @@ func markers(camera, nearby):
 	for spot in marks:
 		var tag = marks[spot]
 		tag.visible = false
+		if spot.key in ["relay","noodles","transit"] and spot.distance(camera.get_parent().position)>6.6: continue
 		if camera.is_position_behind(spot.global_position): continue
 		var point = camera.unproject_position(spot.global_position)-safe.position
 		tag.position = point-tag.size*0.5
 		if tag.goal: tag.position = tag.position.clamp(Vector2(0,78),safe.size-tag.size)
+		if spot.key == "pickup" and occupied[3].intersects(tag.get_rect()):
+			tag.position.y = safe.size.y*.5-210
 		if not Rect2(Vector2.ZERO,safe.size).encloses(tag.get_rect()): continue
 		if occupied.any(func(r): return r.intersects(tag.get_rect())): continue
 		tag.visible = true

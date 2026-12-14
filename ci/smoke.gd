@@ -71,6 +71,7 @@ func run():
 	assert(game.scenes.current.find_children("*","MeshInstance3D",true,false).size() >= 10)
 	for mesh in game.scenes.current.find_children("*","MeshInstance3D",true,false):
 		assert(not mesh.mesh is BoxMesh)
+	assert(not game.state.data.flags.has("opening"))
 	var stage = game.scenes.current
 	assert(stage.air.visible and stage.air.multimesh.visible_instance_count == 128)
 	assert(stage.soft_lights.size() > 5)
@@ -178,6 +179,26 @@ func run():
 	button("pick3")
 	assert(game.state.data.trust.signal == 1)
 	button("advance")
+	assert(game.mode == "arrival" and game.saved)
+	assert(game.state.data.room == "street")
+	game.back()
+	assert(game.mode == "pause" and game.scenes.current.ambience.stream_paused)
+	button("resume")
+	assert(game.mode == "arrival")
+	button("skip")
+	player = game.scenes.current.player
+	assert(player.position.z > 8.)
+	Input.action_press("ui_up")
+	await frames(437)
+	Input.action_release("ui_up")
+	await frames(20)
+	assert(player.position.z < -15 and player.position.z > -17.3)
+	assert(game.scenes.current.nearest().key == "pickup")
+	button("use")
+	assert(game.story.id == "gate_listen")
+	button("advance")
+	assert(game.story.id == "threshold")
+	button("advance")
 	assert(game.mode == "summary" and game.saved)
 	button("menu")
 	game.queue_free()
@@ -185,8 +206,46 @@ func run():
 	game = SCENE.instantiate()
 	root.add_child(game)
 	button("continue")
-	assert(game.state.data.room == "corridor" and game.state.data.choices.route == "listen")
-	assert(game.state.data.secrets.photo and game.state.data.progress.ep01 == "landing")
+	assert(game.state.data.room == "street" and game.state.data.choices.route == "listen")
+	assert(game.state.data.secrets.photo and game.state.data.progress.ep01 == "gate")
+	assert(game.scenes.current.player.position.z < -15)
+	for route in ["stairs","express","service","listen"]:
+		game.state.data.room = "corridor"
+		game.state.data.progress.ep01 = "landing"
+		game.state.data.choices.route = route
+		game.state.data.at = [0.,-2.46]
+		assert(game.saves.checkpoint(game.state.data))
+		game.load_run(false)
+		assert(game.mode == "arrival")
+		game.arrive(4.21)
+		assert(game.mode == "play" and is_equal_approx(game.state.data.at[0],game.EXITS[route][0]) and is_equal_approx(game.state.data.at[1],game.EXITS[route][1]))
+		var street = game.scenes.current
+		assert(street.cars.size() == 2 and street.people.size() == 8)
+		street.player.position.z = -3
+		for j in 128: street.step(.1)
+		for car in street.cars: assert(absf(car.position.x) > 8.5)
+		assert(street.rain.multimesh.visible_instance_count == 1900)
+		street.set_effects(.6)
+		assert(not street.people[6].visible)
+		street.set_effects(1.)
+		assert(street.people[6].visible)
+		assert(street.ambience.stream.get_length()>11.)
+		for spot in street.points:
+			street.player.position = Vector3(spot.position.x*.89,0,spot.position.z+(.98 if spot.key=="pickup" else 0.))
+			if spot.key == "pickup":
+				street.player.position.z = -16.12
+			game.use()
+			if spot.key == "pickup":
+				assert(game.story.id == ("pickup" if route=="express" else "gate_"+route))
+				game.story.advance()
+				game.story.advance()
+				assert(game.mode == "summary" and game.saved)
+				game.play()
+			else:
+				assert(game.mode == "dialogue")
+				game.story.advance()
+				assert(game.mode == "play")
+		await frames(2)
 	button("pause")
 	button("menu")
 	button("new")

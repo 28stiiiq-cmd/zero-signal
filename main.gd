@@ -17,6 +17,8 @@ var mode := ""
 var paused_from := ""
 var saved := true
 var intro
+var arrival_time := 0.0
+const EXITS = {"stairs":[-4.13,9.37],"express":[0.,6.66],"service":[4.,9.37],"listen":[0.,9.49]}
 var mouse_stick := false
 
 func _ready():
@@ -83,6 +85,9 @@ func load_run(fresh: bool):
 			menu()
 			return
 		state.data = result
+		if result.progress.ep01 == "landing" and result.choices.has("route"):
+			descend()
+			return
 	scenes.enter(state.data)
 	scenes.current.set_effects(settings.values.quality)
 	if fresh: state.data.flags.opening = true
@@ -92,6 +97,36 @@ func load_run(fresh: bool):
 		intro = preload("res://cinematics/prologue.gd").new()
 		intro.begin(view,scenes.current)
 	else: play()
+
+func descend():
+	var route = state.data.choices.route
+	state.data.room = "street"
+	state.data.progress.ep01 = "street"
+	state.data.at = EXITS[route].duplicate()
+	state.data.yaw = 0.
+	scenes.enter(state.data)
+	scenes.current.set_effects(settings.values.quality)
+	checkpoint()
+	arrival_time = 0.0
+	resume_arrival()
+
+func resume_arrival():
+	mode = "arrival"
+	scenes.current.descending = true
+	view.arrival(state.data.choices.route)
+	arrive(0.)
+
+func arrive(delta:float):
+	arrival_time += delta
+	var t = clampf(arrival_time/4.2,0.,1.)
+	var route = state.data.choices.route
+	view.floor_count.text = "%02d" % roundi(47*(1.-smoothstep(.0,.85,t)))
+	scenes.current.sweep(smoothstep(0.,1.,t),route)
+	if t >= 1.0: on_street()
+
+func on_street():
+	scenes.current.descending = false
+	play()
 
 func switch_room(key: String):
 	state.data.room = key
@@ -125,8 +160,9 @@ func show_dialogue():
 func after_dialogue(action: String):
 	match action:
 		"corridor": switch_room("corridor")
-		"end":
-			state.data.progress.ep01 = "landing"
+		"end": descend()
+		"gate":
+			state.data.progress.ep01 = "gate"
 			checkpoint()
 			mode = "summary"
 			view.summary(state.data,story,saved)
@@ -136,6 +172,7 @@ func command(key: String, index := -1):
 	match key:
 		"skip":
 			if mode == "intro": finish_intro()
+			elif mode == "arrival": on_street()
 		"catch":
 			if mode == "intro": intro.qte.tap()
 		"new":
@@ -150,7 +187,9 @@ func command(key: String, index := -1):
 			view.credits()
 		"pause": pause_game()
 		"resume":
-			if paused_from == "intro":
+			if state.data.room == "street": scenes.current.ambience.stream_paused = false
+			if paused_from == "arrival": resume_arrival()
+			elif paused_from == "intro":
 				mode = "intro"
 				intro.setup()
 			elif paused_from == "dialogue": show_dialogue()
@@ -186,7 +225,8 @@ func halt():
 	scenes.current.player.stop()
 
 func pause_game():
-	if mode not in ["play","dialogue","intro"]: return
+	if mode not in ["play","dialogue","intro","arrival"]: return
+	if state.data.room == "street": scenes.current.ambience.stream_paused = true
 	if mode == "intro": intro.suspend()
 	paused_from = mode
 	halt()
@@ -196,7 +236,7 @@ func pause_game():
 
 func back():
 	match mode:
-		"play","dialogue","intro": pause_game()
+		"play","dialogue","intro","arrival": pause_game()
 		"pause": command("resume")
 		"summary": menu()
 		"menu": get_tree().quit()
@@ -247,6 +287,11 @@ func refresh():
 	view.markers(room.player.camera,room.nearest())
 
 func _physics_process(delta):
+	if mode in ["arrival","play","dialogue"] and state.data.room == "street":
+		scenes.current.step(delta)
+		if mode == "arrival":
+			arrive(delta)
+			return
 	if mode == "intro":
 		scenes.current.player.step(delta,false)
 		intro.step(delta)

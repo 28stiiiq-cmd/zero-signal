@@ -1,6 +1,6 @@
 extends Node3D
 
-const SCENES = {"apartment":preload("res://episodes/ep01/apartment.tscn"), "corridor":preload("res://episodes/ep01/corridor.tscn")}
+const SCENES = {"street":preload("res://episodes/ep01/street.tscn"),"apartment":preload("res://episodes/ep01/apartment.tscn"), "corridor":preload("res://episodes/ep01/corridor.tscn")}
 var current
 
 func unload():

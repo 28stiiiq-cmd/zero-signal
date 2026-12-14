@@ -146,3 +146,25 @@ type_at(256,618,'КУРЬЕР  /  047',52,gold)
 type_at(256,705,'СМЕНА    03',58,ice)
 for i in range(32,484,7): d.line((i,774,i,841),ice,int(rng.integers(1,6)))
 emit('shift')
+
+# Lower city shop headers and wayfinding.
+for key,brand,subtitle,col in [
+ ('soup','ПАР','ЛАПША   /   24',fire),('record','ЭХО','ВИНИЛ   33⅓',ice),
+ ('dock','ШЛЮЗ  07','ВЫДАЧА',gold),('night','СМЕНА','МАРКЕТ',jade),
+ ('line','МЕТРО','ЛИНИЯ  3',gold),('clinic','ИМПУЛЬС','МЕДТЕХ',fire)]:
+    board(960,160)
+    d.rounded_rectangle((6,6,953,153),20,None,col,4)
+    for i in [0,1,2]:
+        d.line([(36+i*19,110),(72+i*19,47)],col,10)
+    type_at(164,76,brand,92 if len(brand)<6 else 82,col,"lm")
+    type_at(914,83,subtitle.replace('⅓',''),34,snow,"rm")
+    emit(key,1.14)
+board(448,896)
+d.rounded_rectangle((12,12,435,882),29,None,gold,9)
+type_at(224,102,'S Y N T E K',54,snow)
+type_at(222,332,'07',254,gold)
+for i in range(3):
+    y=495+i*98
+    d.line([(71,y),(224,y+91),(376,y)],gold,30,joint='curve')
+type_at(224,824,'ВЫДАЧА',57,snow)
+emit('pickup')

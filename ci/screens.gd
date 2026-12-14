@@ -61,6 +61,25 @@ func run():
 	await shot("route")
 	game.story.advance(2)
 	game.story.advance()
+	await shot("descent")
+	game.command("skip")
+	var street = game.scenes.current
+	await shot("alley")
+	street.player.position = Vector3(0,.01,5.86)
+	await shot("street")
+	street.player.position = Vector3(0,.01,1.4)
+	await shot("crossing")
+	street.player.yaw = 1.57
+	await shot("shops")
+	street.player.yaw = 0.
+	street.player.position = Vector3(0,.01,-10)
+	await shot("gate")
+	street.player.position = Vector3(0,.01,-16.11)
+	await shot("booth")
+	game.use()
+	await shot("voice_gate")
+	game.story.advance()
+	game.story.advance()
 	await shot("summary")
 	game.command("menu")
 	await shot("continued")
@@ -71,5 +90,9 @@ func run():
 	game.command("continue")
 	game.use()
 	await shot("english")
+	game.command("menu")
+	for i in 22:
+		OS.delay_msec(12)
+		await process_frame
 	print("Visual walkthrough OK")
 	quit()

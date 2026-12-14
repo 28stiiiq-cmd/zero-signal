@@ -1,44 +1,35 @@
 extends SceneTree
 
-# Fixed-step cuts through the real playable scenes, for the phone preview.
 func _initialize():
 	run.call_deferred()
 
+# Begin on the express descent, then hold forward to reach the collection gate.
 func run():
 	var game = load("res://main.tscn").instantiate()
 	root.add_child(game)
 	await process_frame
 	game.command("reset")
-	var player = game.scenes.current.player
+	game.command("skip")
+	game.story.start("terminal",game.state.data)
+	game.story.advance(1)
+	game.story.advance()
+	game.switch_room("corridor")
+	game.story.start("lift",game.state.data)
+	game.story.advance()
+	game.story.advance(1)
+	game.story.advance()
+	assert(game.mode == "arrival" and game.state.data.choices.route == "express")
 	for i in 288:
-		match i:
-			64:
-				game.command("skip")
-			118:
-				Input.action_press("ui_up")
-				Input.action_press("ui_right")
-			144:
-				Input.action_release("ui_up")
-				Input.action_release("ui_right")
-			151:
-				assert(game.scenes.current.nearest().key == "terminal")
-				game.use()
-			211:
-				game.story.advance(1)
-				game.story.advance()
-				player.position = Vector3(3.43,0,1.46)
-				game.use()
-				game.story.advance()
-				assert(game.state.data.room == "corridor")
-				player = game.scenes.current.player
-			256: Input.action_press("ui_up")
-			275: Input.action_release("ui_up")
-		if i >= 64 and i < 118:
-			player.yaw = lerpf(.26,0.,smoothstep(64.,118.,i))
-			player.aim()
+		if i == 115: Input.action_press("ui_up")
+		if i == 269: Input.action_release("ui_up")
 		await RenderingServer.frame_post_draw
 		var file := OS.get_environment("ZERO_FRAMES").path_join("%03d.png"%i)
 		var err = root.get_texture().get_image().save_png(file)
 		assert(err == OK)
+	assert(game.scenes.current.nearest().key == "pickup")
+	game.command("menu")
+	for i in 22:
+		OS.delay_msec(12)
+		await process_frame
 	print("Movie OK")
 	quit()
