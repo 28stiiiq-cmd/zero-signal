@@ -1,0 +1,32 @@
+{
+ "terminal":{"branches":[{"when":{"choices.order":"pragmatism"},"next":"pragmatism"},{"when":{"choices.order":"curiosity"},"next":"curiosity"},{"when":{"choices.order":"caution"},"next":"caution"},{"when":{"choices.order":"restraint"},"next":"restraint"}],
+ "speaker":"client","text":["Есть срочная доставка. Оплата тройная.","Urgent delivery. Triple pay."],"choice":"order","time":18,"default":3,"options":[
+ {"id":"pragmatism","text":["Согласен.","I'm in."],"next":"pragmatism","trust":{"syntek":1}},
+ {"id":"curiosity","text":["Сначала подробности.","Details first."],"next":"curiosity"},
+ {"id":"caution","text":["Слишком подозрительно.","Sounds suspicious."],"next":"caution","trust":{"syntek":-1}},
+ {"id":"restraint","text":["[Промолчать]","[Stay silent]"],"next":"restraint"}]},
+ "pragmatism":{"speaker":"client","text":["Координаты отправлены. Я оплатил экспресс-лифт. Девяносто секунд до отправления.","Coordinates sent. I paid for the express lift. Ninety seconds to departure."]},
+ "curiosity":{"speaker":"client","text":["Контейнер с данными. Это всё. Если услышишь голос изнутри, не отвечай.","A data container. That's all. If you hear a voice inside, don't answer."]},
+ "caution":{"speaker":"client","text":["Предложение действует сегодня. Не хочешь светить пропуск — спускайся по лестнице.","The offer expires today. If you want to keep your pass off the record, take the stairs."]},
+ "restraint":{"speaker":"client","text":["Координаты у тебя. За тишину я плачу отдельно.","You have the coordinates. I pay extra for silence."]},
+ "window":{"speaker":"kai","text":["Нижняя магистраль опять стоит. Отсюда машины похожи на раскалённые швы.","The lower highway is jammed again. From here the cars look like glowing stitches."]},
+ "mirror":{"speaker":"kai","text":["Метка курьера горит даже во сне. Ещё три смены — и выкуплю свой контракт.","My courier tag glows even in my sleep. Three more shifts and I can buy out my contract."]},
+ "photo":{"speaker":"kai","text":["Мы с мамой у седьмого шлюза. На обороте её почерком выведен старый код лифта. Всё ещё помню.","Mum and me at Gate Seven. The old lift code is on the back in her handwriting. I still remember it."]},
+ "locked":{"speaker":"kai","text":["Сначала надо ответить на вызов. Терминал у окна.","I should take that call first. The terminal is by the window."]},
+ "exit":{"speaker":"kai","text":["Седьмой сектор. Я знаю эти улицы даже с закрытыми глазами.","Sector Seven. I know these streets with my eyes shut."],"action":"corridor"},
+ "lift":{"branches":[{"when":{"choices.route":"express"},"next":"express"},{"when":{"choices.route":"stairs"},"next":"stairs"},{"when":{"choices.route":"service"},"next":"service"},{"when":{"choices.route":"listen"},"next":"listen"},{"when":{"choices.order":"curiosity"},"next":"voice"},{"when":{"choices.order":"restraint"},"next":"quiet"}],
+ "speaker":"system","text":["Этаж 47. Выберите маршрут к пункту выдачи.","Floor 47. Choose a route to the pickup point."],"next":"route"},
+ "voice":{"speaker":"signal","text":["Кай? Ты уже слышишь меня? Здесь темно.","Kai? Can you hear me yet? It's dark in here."],"next":"route"},
+ "quiet":{"speaker":"system","text":["Входящий звонок без номера. В записи слышно только ваше дыхание.","Call from an unknown number. All you can hear on the recording is your own breathing."],"next":"route"},
+ "route":{"speaker":"kai","text":["Как добраться до пункта выдачи?","How do I get to the pickup point?"],"choice":"route","options":[
+ {"id":"stairs","text":["Спуститься по лестнице","Take the stairs"],"next":"stairs","flags":["unlisted"]},
+ {"id":"express","text":["Вызвать экспресс-лифт","Call the express lift"],"next":"express"},
+ {"id":"service","when":{"secrets.photo":true},"text":["Ввести код с фотографии","Enter the code from the photo"],"next":"service","flags":["old_pass"]},
+ {"id":"listen","when":{"choices.order":"curiosity"},"text":["Ответить на голос","Answer the voice"],"next":"listen","trust":{"signal":1}}]},
+ "express":{"branches":[{"when":{"choices.order":"pragmatism"},"next":"paid"}],"speaker":"system","text":["Сумма поездки списана. В журнале SYNTEK осталась запись о вашей поездке.","Fare deducted. Your trip has been logged by SYNTEK."],"action":"end"},
+ "paid":{"speaker":"system","text":["Поездка оплачена заказчиком. Получатель квитанции — SYNTEK Industries.","Trip prepaid by the client. Receipt sent to SYNTEK Industries."],"action":"end"},
+ "stairs":{"branches":[{"when":{"choices.order":"caution"},"next":"stairs_safe"}],"speaker":"kai","text":["Сорок семь этажей пешком. На первой площадке меня уже ждёт курьерский дрон.","Forty-seven floors on foot. A courier drone is waiting on the first landing."],"action":"end"},
+ "stairs_safe":{"speaker":"kai","text":["Пропуск остался в кармане. Камера над лестницей давно погасла. На этот раз я один.","The pass stays in my pocket. The stairwell camera went dark long ago. This time I'm alone."],"action":"end"},
+ "service":{"speaker":"system","text":["Код принят. Добро пожаловать домой, Рейн. С прошлого визита прошло 11 лет.","Code accepted. Welcome home, Rain. It has been 11 years since your last visit."],"action":"end"},
+ "listen":{"speaker":"signal","text":["Я помню этот лифт. Я помню, как ты держал меня за руку.","I remember this lift. I remember you holding my hand."],"action":"end"}
+}
