@@ -44,6 +44,12 @@ func _initialize():
 	assert(save.restore().choices.order == "restraint" and save.recovered)
 	assert(save.checkpoint(State.new().data,true))
 	assert(save.restore().choices.is_empty())
+	for path in [Save.FILE,Save.BACKUP]:
+		var broken_copy = FileAccess.open(path,FileAccess.WRITE)
+		broken_copy.store_string("incomplete")
+		broken_copy.close()
+	assert(save.restore() == null)
+	assert(save.checkpoint(State.new().data,true))
 	for line in story.lines.values():
 		assert(line.text.size() == 2 and config.strings.has(line.speaker))
 		for opt in line.get("options",[]):

@@ -2,7 +2,7 @@ name: Build Android APK
 on:
   workflow_dispatch:
   push:
-    branches: [main, 'fix/android-arm64']
+    branches: [main, 'fix/android-arm64', 'feature/foundation-0.1.0']
 permissions:
   contents: read
 jobs:
@@ -53,13 +53,37 @@ jobs:
           export/android/debug_keystore_user = "androiddebugkey"
           export/android/debug_keystore_pass = "android"
           SETTINGS
-      - name: Test episode, export and verify signed APK
+      - name: Test source and APK with disposable signing
+        env:
+          CHECK_ONLY: '1'
         run: bash ci/build.sh
       - uses: actions/upload-artifact@v4
         with:
-          name: ZERO_SIGNAL_v0.0.3-Android-arm64
+          name: ZERO_SIGNAL_v0.1.0-verification
+          path: build/verification.log
+          if-no-files-found: error
+      - name: Prepare persistent test key on manual release runs
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+        env:
+          KEY_DATA: ${{ secrets.ZERO_TEST_P12_BASE64 }}
+          KEY_PASSWORD: ${{ secrets.ZERO_TEST_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$KEY_DATA" && -z "$KEY_PASSWORD" ]]; then exit 0; fi
+          umask 077
+          printf '%s' "${KEY_DATA:?}" | base64 --decode > "$RUNNER_TEMP/zero.p12"
+          printf '%s' "${KEY_PASSWORD:?}" > "$RUNNER_TEMP/zero.pass"
+          echo "ZERO_KEYSTORE=$RUNNER_TEMP/zero.p12" >> "$GITHUB_ENV"
+          echo "ZERO_PASSWORD_FILE=$RUNNER_TEMP/zero.pass" >> "$GITHUB_ENV"
+      - name: Build with pinned signing identity
+        if: env.ZERO_KEYSTORE != ''
+        run: bash ci/build.sh
+      - uses: actions/upload-artifact@v4
+        if: env.ZERO_KEYSTORE != ''
+        with:
+          name: ZERO_SIGNAL_v0.1.0-Android-arm64
           path: |
-            build/*.apk
-            build/*.apk.sha256
+            build/ZERO_SIGNAL_v0.1.0.apk
+            build/ZERO_SIGNAL_v0.1.0.apk.sha256
           if-no-files-found: error
           compression-level: 0

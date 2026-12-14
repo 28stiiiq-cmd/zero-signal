@@ -48,10 +48,10 @@ func clear(city := false, dim := false):
 	marks.clear()
 	for node in canvas.get_children():
 		if node != safe:
-			canvas.remove_child(node)
+			node.hide()
 			node.queue_free()
 	for node in safe.get_children():
-		safe.remove_child(node)
+		node.hide()
 		node.queue_free()
 	if city:
 		var sky = Skyline.new()

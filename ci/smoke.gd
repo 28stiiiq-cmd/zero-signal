@@ -45,13 +45,12 @@ func run():
 	button("cfg_lang")
 	button("back")
 	var start = game.view.buttons.new.get_global_rect().get_center()
-	var click := InputEventMouseButton.new()
-	click.button_index = MOUSE_BUTTON_LEFT
-	click.position = start
-	click.pressed = true
-	root.push_input(click,true)
-	click.pressed = false
-	root.push_input(click,true)
+	for pressed in [true,false]:
+		var event := InputEventScreenTouch.new()
+		event.position = root.get_screen_transform()*start
+		event.pressed = pressed
+		Input.parse_input_event(event)
+		await frames(2)
 	await frames(3)
 	player = game.scenes.current.player
 	assert(game.mode == "play" and game.scenes.current.nearest() == null)
