@@ -16,6 +16,7 @@ var view := View.new()
 var mode := ""
 var paused_from := ""
 var saved := true
+var intro
 var mouse_stick := false
 
 func _ready():
@@ -30,7 +31,26 @@ func _ready():
 	story.decision.connect(checkpoint)
 	menu()
 
+func drop_intro():
+	if intro:
+		intro.audio.stop()
+		intro.hide()
+		intro.queue_free()
+		intro = null
+
+func finish_intro():
+	state.data.flags.erase("opening")
+	state.data.flags.radio = intro.qte.result if intro.qte.result != "" else "skip"
+	drop_intro()
+	var p = scenes.current.player
+	p.portrait(false)
+	p.camera.fov = 54
+	p.aim()
+	checkpoint()
+	play()
+
 func menu():
+	drop_intro()
 	mode = "menu"
 	scenes.unload()
 	var restored = saves.restore()
@@ -64,8 +84,13 @@ func load_run(fresh: bool):
 			return
 		state.data = result
 	scenes.enter(state.data)
+	if fresh: state.data.flags.opening = true
 	checkpoint(fresh)
-	play()
+	if state.data.flags.get("opening",false):
+		mode = "intro"
+		intro = preload("res://cinematics/prologue.gd").new()
+		intro.begin(view,scenes.current)
+	else: play()
 
 func switch_room(key: String):
 	state.data.room = key
@@ -107,6 +132,10 @@ func after_dialogue(action: String):
 
 func command(key: String, index := -1):
 	match key:
+		"skip":
+			if mode == "intro": finish_intro()
+		"catch":
+			if mode == "intro": intro.qte.tap()
 		"new":
 			if saves.restore() == null: load_run(true)
 			else:
@@ -119,7 +148,10 @@ func command(key: String, index := -1):
 			view.credits()
 		"pause": pause_game()
 		"resume":
-			if paused_from == "dialogue": show_dialogue()
+			if paused_from == "intro":
+				mode = "intro"
+				intro.setup()
+			elif paused_from == "dialogue": show_dialogue()
 			else: play()
 		"settings":
 			mode = "settings"
@@ -151,7 +183,8 @@ func halt():
 	scenes.current.player.stop()
 
 func pause_game():
-	if mode not in ["play","dialogue"]: return
+	if mode not in ["play","dialogue","intro"]: return
+	if mode == "intro": intro.suspend()
 	paused_from = mode
 	halt()
 	checkpoint()
@@ -160,7 +193,7 @@ func pause_game():
 
 func back():
 	match mode:
-		"play","dialogue": pause_game()
+		"play","dialogue","intro": pause_game()
 		"pause": command("resume")
 		"summary": menu()
 		"menu": get_tree().quit()
@@ -211,6 +244,11 @@ func refresh():
 	view.markers(room.player.camera,room.nearest())
 
 func _physics_process(delta):
+	if mode == "intro":
+		scenes.current.player.step(delta,false)
+		intro.step(delta)
+		if intro.t >= 20: finish_intro()
+		return
 	if mode in ["play","dialogue"]:
 		scenes.current.player.step(delta,mode=="play")
 	if mode == "play":

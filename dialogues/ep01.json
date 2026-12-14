@@ -16,7 +16,8 @@
  "exit":{"speaker":"kai","text":["Седьмой сектор. Я знаю эти улицы даже с закрытыми глазами.","Sector Seven. I know these streets with my eyes shut."],"action":"corridor"},
  "lift":{"branches":[{"when":{"choices.route":"express"},"next":"express"},{"when":{"choices.route":"stairs"},"next":"stairs"},{"when":{"choices.route":"service"},"next":"service"},{"when":{"choices.route":"listen"},"next":"listen"},{"when":{"choices.order":"curiosity"},"next":"voice"},{"when":{"choices.order":"restraint"},"next":"quiet"}],
  "speaker":"system","text":["Этаж 47. Выберите маршрут к пункту выдачи.","Floor 47. Choose a route to the pickup point."],"next":"route"},
- "voice":{"speaker":"signal","text":["Кай? Ты уже слышишь меня? Здесь темно.","Kai? Can you hear me yet? It's dark in here."],"next":"route"},
+ "echo":{"speaker":"signal","text":["Кай, это я. Ты слышал меня у окна. Помнишь седьмой шлюз?","Kai, it’s me. You heard me by the window. Remember Gate Seven?"],"next":"route"},
+ "voice":{"branches":[{"when":{"flags.radio":"caught"},"next":"echo"},{"when":{"flags.radio":"auto"},"next":"echo"}],"speaker":"signal","text":["Кай? Ты уже слышишь меня? Здесь темно.","Kai? Can you hear me yet? It's dark in here."],"next":"route"},
  "quiet":{"speaker":"system","text":["Входящий звонок без номера. В записи слышно только ваше дыхание.","Call from an unknown number. All you can hear on the recording is your own breathing."],"next":"route"},
  "route":{"speaker":"kai","text":["Как добраться до пункта выдачи?","How do I get to the pickup point?"],"choice":"route","options":[
  {"id":"stairs","text":["Спуститься по лестнице","Take the stairs"],"next":"stairs","flags":["unlisted"]},

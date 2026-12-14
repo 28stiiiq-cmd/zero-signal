@@ -8,6 +8,7 @@ func run():
 	root.add_child(game)
 	await process_frame
 	game.command("reset")
+	game.command("skip")
 	var player = game.scenes.current.player
 	player.position = Vector3(2.42,0,-1.23)
 	for i in 216:

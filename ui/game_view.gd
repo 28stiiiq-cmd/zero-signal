@@ -153,7 +153,7 @@ func settings(in_game:bool):
 	section(body,cfg.word("settings"))
 	var v = cfg.values
 	var names = ["Русский" if v.lang == "ru" else "English","× %.1f" % v.sensitivity,
-		str(v.size),str(roundi(v.quality*100))+"%",str(v.fps),cfg.word("on" if v.timer else "off")]
+		str(v.size),str(roundi(v.quality*100))+"%",str(v.fps),cfg.word("on" if v.timer else "off"),cfg.word(v.qte)]
 	var i := 0
 	for key in cfg.OPTIONS:
 		var y = 93+65*i
@@ -161,7 +161,7 @@ func settings(in_game:bool):
 		label(body,cfg.word(key),Vector2(0,y+13),22)
 		button(body,"cfg_"+key,names[i],Vector2(352,y),Vector2(225,56))
 		i += 1
-	button(body,"back",cfg.word("back"),Vector2(-8,525),Vector2(214,56),true)
+	button(body,"back",cfg.word("back"),Vector2(-8,552),Vector2(214,56),true)
 
 func credits():
 	clear(true,true)

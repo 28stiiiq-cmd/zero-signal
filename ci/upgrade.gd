@@ -9,6 +9,7 @@ func run():
 	var v = ProjectSettings.get_setting("application/config/version","")
 	if OS.get_cmdline_user_args()[0] == "create":
 		game.command("reset")
+		game.command("skip")
 		game.scenes.current.player.position = Vector3(-3.47,0,1.05)
 		game.use()
 		game.story.advance()

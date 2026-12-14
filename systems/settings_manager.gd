@@ -2,8 +2,8 @@ extends RefCounted
 
 const PATH = "user://settings.cfg"
 const OPTIONS = {"lang":["ru","en"], "sensitivity":[0.6,1.0,1.5,2.0], "size":[18,21,24],
-	"quality":[0.6,0.8,1.0], "fps":[30,60], "timer":[true,false]}
-var values := {"lang":"ru", "sensitivity":1.0, "size":21, "quality":0.8, "fps":30, "timer":true}
+	"quality":[0.6,0.8,1.0], "fps":[30,60], "timer":[true,false], "qte":["normal","easy","auto"]}
+var values := {"lang":"ru", "sensitivity":1.0, "size":21, "quality":0.8, "fps":30, "timer":true, "qte":"normal"}
 var strings: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://localization/ui.json"))
 
 func _init():

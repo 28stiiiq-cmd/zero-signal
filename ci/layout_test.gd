@@ -20,6 +20,7 @@ func run():
 	game = SCENE.instantiate()
 	root.add_child(game)
 	game.load_run(true)
+	game.command("skip")
 	await process_frame
 	var view = game.view
 	var cfg = game.settings
