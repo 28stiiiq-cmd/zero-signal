@@ -3,6 +3,7 @@ extends RefCounted
 var rig: Skeleton3D
 var joints := {}
 var breath := 0.0
+var eye_time := 0.0
 var phase := 0.0
 var stride := 0.0
 
@@ -22,6 +23,10 @@ func turn(key: String,x:float,y:=0.0,z:=0.0):
 
 func animate(delta:float, speed:float, reach:float):
 	breath += delta*2.35
+	eye_time = fmod(eye_time+delta,4.7)
+	var lid = clampf(absf(eye_time-3.85)/.09,.055,1.)
+	for eye in ["EyeL","EyeR"]:
+		rig.set_bone_pose_scale(joints[eye],Vector3(1,lid,1))
 	stride = move_toward(stride,speed,delta*7)
 	phase = fmod(phase+delta*(5.2+stride*5.9),TAU)
 	var sway = sin(phase)*stride

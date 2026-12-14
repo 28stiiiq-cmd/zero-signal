@@ -8,7 +8,7 @@ void fragment() {
 	vec3 n = normalize(world_normal);
 	float light = dot(n, normalize(vec3(0.52,0.76,-0.45)));
 	float edge = 1.0-max(0.,dot(normalize(NORMAL),VIEW));
-	vec3 shade = mix(vec3(.53,.57,.72),vec3(.85,.90,.98),smoothstep(-.21,-.18,light));
+	vec3 shade = mix(vec3(.63,.62,.75),vec3(.85,.90,.98),smoothstep(-.21,-.18,light));
 	shade += vec3(.19,.13,.06)*smoothstep(.59,.62,light);
 	vec3 rgb = COLOR.rgb * shade;
 	rgb += vec3(.18,.48,.56)*smoothstep(.45,.5,edge)*max(0.,-n.x);

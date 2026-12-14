@@ -8,3 +8,5 @@ build/
 *.pem
 *.key
 .env
+__pycache__/
+tools/*.glb

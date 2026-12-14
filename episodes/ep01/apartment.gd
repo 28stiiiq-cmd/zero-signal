@@ -1,56 +1,32 @@
 extends "res://episodes/ep01/room.gd"
 
 func furnish():
-	# Original bed and terminal, with an open path between them.
-	box(-2.87,0.27,-1.85,2.06,0.54,2.71,"1c2b43",true)
-	box(-2.87,0.57,-1.85,2,0.18,2.61,"778fa4")
-	box(-2.87,0.74,-2.62,1.7,0.2,0.61,"b8c5c6")
-	box(-2.87,0.68,-1.4,2.08,0.16,1.71,"375471")
-	for x in [-3.6,-3.5]: box(x,0.77,-1.4,0.06,0.012,1.71,"ffab40")
-	box(2.6,0.49,-2.76,2.5,0.98,1.05,"18263d",true)
-	box(2.6,1,-2.76,2.62,0.08,1.19,"63708b")
-	box(2.6,0.76,-2.215,2.42,0.025,0.04,CYAN)
-	box(2.6,1.22,-2.96,0.2,0.34,0.14,"112438")
-	box(2.6,1.65,-2.95,1.75,0.88,0.14,"0b1427")
-	box(2.6,1.65,-2.86,1.65,0.78,0.03,"118587")
-	for i in 23:
-		box(1.86+i*0.067,1.65,-2.83,0.036,0.09+abs(sin(i*0.87)*cos(i*0.33))*0.53,0.02,CYAN)
-	box(2.64,1.06,-2.4,1.12,0.04,0.34,"142338")
-	for j in 3: box(2.64,1.09,-2.5+j*0.085,1.04,0.01,0.021,"4a91a1")
-	point("terminal",2.6,2.26,-2.29,1.92)
-	glow(Vector3(2.7,1.98,-1.96),CYAN)
-	# Recessed window and a miniature illuminated skyline.
-	var back = wall(Vector3.FORWARD)
-	box(0,0.19,0.12,2.61,1.98,0.05,"294570",false,back)
-	for j in 10:
-		var h = 0.4+abs(sin(j*2.7))*0.92
-		box(-1.14+j*0.25,h/2-0.8,0.17,0.22,h,0.045,"102139",false,back)
-		for k in range(1,int(h*6)):
-			box(-1.14+j*0.25,k*0.15-0.8,0.2,0.13,0.044,0.01,GOLD if (j+k)%5 == 0 else "5aa9b6",false,back)
-	for x in [-1.33,0,1.33]: box(x,0.18,0.23,0.07,2.12,0.06,"0c172e",false,back)
-	box(0,-0.81,0.21,2.81,0.09,0.33,"5f748b",false,back)
-	point("window",0,2.29,-3.11)
-	box(-3.74,0.47,0.37,1,0.94,0.71,"263853",true)
-	box(-3.69,1.27,0.3,0.61,0.53,0.09,GOLD)
-	box(-3.69,1.27,0.36,0.54,0.45,0.04,"41667f")
-	for s in [-1,1]:
-		box(-3.69+s*0.12,1.28,0.39,0.13,0.17,0.02,"efc694")
-		box(-3.69+s*0.12,1.14,0.39,0.2,0.15,0.02,"13294b")
-	point("photo",-3.63,1.88,0.45,1.8)
-	var left = wall(Vector3.LEFT)
-	box(0.13,-0.24,2.38,0.12,2.5,1.15,"0e172c",false,left)
-	box(0.21,-0.24,2.38,0.05,2.33,1.02,"83abc6",false,left)
-	for j in 2: box(0.25,0.15,2.34+j*0.21,0.02,1.28,0.1,"abcdda",false,left).rotation.x=0.36
+	shell = preload("res://assets/models/studio.scn").instantiate()
+	var window := MeshInstance3D.new()
+	var pane := QuadMesh.new()
+	pane.size = Vector2(5.85,2.56)
+	window.mesh = pane
+	var sky := StandardMaterial3D.new()
+	sky.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	sky.albedo_texture = preload("res://assets/art/vector.png")
+	sky.albedo_color = Color("bbd9e7")
+	window.material_override = sky
+	window.position = Vector3(-0.61,1.975,-3.418)
+	shell.find_child("North",true,false).add_child(window)
+	solid(Vector3(-2.87,0.27,-1.85),Vector3(2.06,0.54,2.71))
+	solid(Vector3(2.6,0.49,-2.76),Vector3(2.5,0.98,1.05))
+	solid(Vector3(-3.74,0.47,0.37),Vector3(1,0.94,0.71))
+	point("terminal",2.6,2.1,-2.29,1.92)
+	point("window",0,1.9,-3.11)
+	point("photo",-3.63,1.74,0.45,1.8)
 	point("mirror",-4.04,2.31,2.38)
-	var right = wall(Vector3.RIGHT)
-	box(-0.14,-0.32,1.46,0.11,2.76,1.85,"0d1b32",false,right)
-	for j in [-1,1]:
-		box(-0.23,-0.34,1.46+j*0.4,0.09,2.54,0.77,"344961",false,right)
-		box(-0.3,-0.34,1.46+j*0.84,0.04,2.54,0.045,GOLD,false,right)
-	box(-0.3,0.96,1.46,0.04,0.056,1.72,GOLD,false,right)
 	point("door",4.07,2.33,1.46,1.8)
-	glow(Vector3(3.42,2,1.3),GOLD)
-	box(0,0.017,0.5,3.11,0.022,2.84,"192d46")
-	for s in [-1,1]:
-		box(s*1.48,0.031,0.5,0.028,0.004,2.75,"5e8991")
-		box(0,0.031,0.5+s*1.34,2.97,0.004,0.028,"5e8991")
+
+func update_walls():
+	super.update_walls()
+	var eye = player.camera.get_camera_transform().origin
+	if player.in_portrait:
+		walls.North.visible = eye.z > -2.63
+		walls.East.visible = eye.x < 3.93
+	shell.get_node("Desk").visible = not (eye.x > 1.11 and eye.z < -2.05 and player.position.z > -2.44)
+	shell.get_node("Table").visible = not (eye.x < -3.1 and absf(eye.z-.38) < .84)
