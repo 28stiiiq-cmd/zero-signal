@@ -81,3 +81,22 @@ func step(delta: float, active: bool):
 			model.rotation.y = lerp_angle(model.rotation.y,atan2(-motion.x,-motion.z),minf(delta*14,1))
 	reach = maxf(0,reach-delta)
 	pose.animate(delta,velocity.length()/3.65,reach)
+
+var in_portrait := false
+var previous_facing := 0.0
+
+func portrait(enabled: bool):
+	if in_portrait == enabled: return
+	in_portrait = enabled
+	if enabled:
+		previous_facing = model.rotation.y
+		model.rotation.y = 0.16
+		camera.fov = 46
+		camera.position = Vector3(.84,1.58,-.94)
+		camera.look_at(global_position+Vector3.UP*1.49)
+		camera.h_offset = .473
+	else:
+		model.rotation.y = previous_facing
+		camera.fov = 54
+		camera.h_offset = 0
+		aim()

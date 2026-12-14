@@ -9,7 +9,7 @@ grep -Fxq 'textures/vram_compression/import_etc2_astc=true' project.godot || {
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 mkdir -p build
-apk=ZERO_SIGNAL_v0.1.0.apk
+apk=ZERO_SIGNAL_v0.2.0.apk
 godot --headless --import 2>&1 | tee "$tmp/import.log"
 run_test() {
   local name=$1 path=$2 script=$3

@@ -2,7 +2,7 @@ name: Build Android APK
 on:
   workflow_dispatch:
   push:
-    branches: [main, 'fix/android-arm64', 'feature/foundation-0.1.0']
+    branches: [main, 'fix/android-arm64', 'feature/visual-0.2.0']
 permissions:
   contents: read
 jobs:
@@ -59,7 +59,7 @@ jobs:
         run: bash ci/build.sh
       - uses: actions/upload-artifact@v4
         with:
-          name: ZERO_SIGNAL_v0.1.0-verification
+          name: ZERO_SIGNAL_v0.2.0-verification
           path: build/verification.log
           if-no-files-found: error
       - name: Prepare persistent test key on manual release runs
@@ -81,9 +81,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: env.ZERO_KEYSTORE != ''
         with:
-          name: ZERO_SIGNAL_v0.1.0-Android-arm64
+          name: ZERO_SIGNAL_v0.2.0-Android-arm64
           path: |
-            build/ZERO_SIGNAL_v0.1.0.apk
-            build/ZERO_SIGNAL_v0.1.0.apk.sha256
+            build/ZERO_SIGNAL_v0.2.0.apk
+            build/ZERO_SIGNAL_v0.2.0.apk.sha256
           if-no-files-found: error
           compression-level: 0

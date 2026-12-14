@@ -3,16 +3,19 @@ extends CanvasLayer
 signal action(key: String, index: int)
 const Skyline = preload("res://ui/skyline.gd")
 const Stick = preload("res://ui/stick.gd")
+const Action = preload("res://ui/action.gd")
+const Reticle = preload("res://ui/reticle.gd")
 const TITLE = preload("res://assets/fonts/russoone.ttf")
 const REGULAR = preload("res://assets/fonts/manrope.ttf")
-const AMBER = Color("ffc362")
-const MINT = Color("5af9df")
-const WHITE = Color("eaf5fe")
-const INK = Color("071727")
+const AMBER = Color("ffb333")
+const MINT = Color("86e8df")
+const WHITE = Color("fff9ea")
+const INK = Color("050e1b")
 var canvas := Control.new()
 var safe := Control.new()
 var cfg
 var body_font := FontVariation.new()
+var bold := FontVariation.new()
 var stick
 var interact
 var pause_key
@@ -22,8 +25,9 @@ var marks := {}
 var buttons := {}
 
 func _ready():
-	body_font.base_font = REGULAR
-	body_font.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("weight"): 560}
+	for font in [body_font,bold]:
+		font.base_font = REGULAR
+		font.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("weight"): 595 if font==body_font else 790}
 	add_child(canvas)
 	canvas.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -43,6 +47,22 @@ func insets():
 	safe.position = margin
 	safe.size = canvas.size-2*margin
 
+func shade(a: Color,b: Color,vertical:=false):
+	var gradient = Gradient.new()
+	gradient.colors = PackedColorArray([a,b])
+	var paint = GradientTexture2D.new()
+	paint.gradient = gradient
+	paint.fill_to = Vector2.DOWN if vertical else Vector2.RIGHT
+	paint.width = 1 if vertical else 128
+	paint.height = 128 if vertical else 1
+	var fade := TextureRect.new()
+	fade.texture = paint
+	fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	canvas.add_child(fade)
+	fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	canvas.move_child(safe,-1)
+	return fade
+
 func clear(city := false, dim := false):
 	buttons.clear()
 	marks.clear()
@@ -57,17 +77,16 @@ func clear(city := false, dim := false):
 		var sky = Skyline.new()
 		canvas.add_child(sky)
 		sky.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		shade(Color(INK,.53),Color(INK,0)).anchor_right = .62
 	if dim:
-		var bg = ColorRect.new()
-		bg.color = Color("030d1abf")
-		canvas.add_child(bg)
-		bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		shade(Color(INK,.99),Color(INK,.19))
+		shade(Color(INK,.85),Color(INK,0)).anchor_right = .73
 	canvas.move_child(safe,-1)
 	notice = null
 	stick = null
 	meter = null
 
-func place(parent, node, pos: Vector2, dims: Vector2, anchor := Vector2.ZERO):
+func place(parent,node,pos:Vector2,dims:Vector2,anchor:=Vector2.ZERO):
 	parent.add_child(node)
 	node.set_anchor(SIDE_LEFT,anchor.x)
 	node.set_anchor(SIDE_RIGHT,anchor.x)
@@ -92,185 +111,181 @@ func label(parent,text,pos,px=20,tint=WHITE,heading=false):
 	item.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return place(parent,item,pos,Vector2.ZERO)
 
-func style(fill,edge):
-	var box = StyleBoxFlat.new()
-	box.bg_color = fill
-	box.border_color = edge
-	box.set_border_width_all(1)
-	box.set_corner_radius_all(5)
-	box.content_margin_left = 20
-	box.content_margin_right = 20
-	return box
-
-func button(parent,key,text,pos,dims,primary=false,index=-1,px=21):
-	var b := Button.new()
+func button(parent,key,text,pos,dims,primary=false,index=-1,px=23):
+	var b = Action.new()
 	b.text = text
-	b.focus_mode = Control.FOCUS_NONE
-	b.add_theme_font_override("font",TITLE)
-	b.add_theme_font_size_override("font_size",px)
-	b.add_theme_stylebox_override("normal",style(MINT if primary else Color("0d2236ec"),MINT if primary else Color("376076")))
-	b.add_theme_stylebox_override("hover",style(Color("93ffec") if primary else Color("173951"),MINT))
-	b.add_theme_stylebox_override("pressed",style(AMBER,AMBER))
-	b.add_theme_stylebox_override("disabled",style(Color("0b192999"),Color("244256")))
-	for state in ["font_color","font_hover_color"]:
-		b.add_theme_color_override(state,INK if primary else WHITE)
-	b.add_theme_color_override("font_pressed_color",INK)
-	b.add_theme_color_override("font_disabled_color",Color("748da1"))
+	b.face = bold
+	b.pixels = px
+	b.role = key
+	b.primary = primary
+	b.number = index
 	b.pressed.connect(func(): action.emit(key,index))
 	buttons[key if index == -1 else key+str(index)] = b
 	return place(parent,b,pos,dims)
 
-func panel(width:float,height:float):
-	var body := Panel.new()
-	body.add_theme_stylebox_override("panel",style(Color("081929fb"),Color("396478")))
-	place(safe,body,Vector2(-width,-height)/2,Vector2(width,height),Vector2(0.5,0.5))
-	rect(body,Vector2(24,0),Vector2(86,4),MINT)
-	return body
+func column(height):
+	return place(safe,Control.new(),Vector2(60,-height/2.),Vector2(680,height),Vector2(0,.5))
+
+func section(body,text):
+	rect(body,Vector2(0,1),Vector2(48,4),AMBER)
+	label(body,text,Vector2(0,19),38,WHITE,true)
 
 func menu(has_save:bool, message:String):
 	clear(true)
-	var group = place(safe,Control.new(),Vector2(53,-281),Vector2(620,560),Vector2(0,0.5))
-	rect(group,Vector2(0,5),Vector2(38,4),AMBER)
-	label(group,cfg.word("city")+"     /     2091",Vector2(55,-5),16,AMBER,true)
-	label(group,"ZERO",Vector2(-5,27),89,WHITE,true)
-	label(group,"SIGNAL",Vector2(-5,105),89,MINT,true)
-	for j in 3:
-		rect(group,Vector2(278+j*13,91-j*11),Vector2(7,15+j*11),AMBER)
-	label(group,cfg.word("episode"),Vector2(0,217),18,WHITE,true)
-	var keys = ["continue","new","settings","credits"] if has_save else ["new","continue","settings","credits"]
+	var group = column(549)
+	var logo := TextureRect.new()
+	logo.texture = preload("res://assets/art/title.svg")
+	logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	place(group,logo,Vector2(-11,0),Vector2(456,192))
+	label(group,cfg.word("episode"),Vector2(0,203),17,WHITE,true)
+	var keys = ["continue","new","settings","credits"] if has_save else ["new","settings","credits"]
 	for i in keys.size():
-		var b = button(group,keys[i],cfg.word(keys[i]),Vector2(0,276+68*i),Vector2(384,57),i==0)
-		b.disabled = keys[i] == "continue" and not has_save
-		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		if i == 0:
-			label(b,"›",Vector2(340,4),34,INK,true)
-	label(group,"V 0.1.0     /     ARM64",Vector2(0,562),15,Color("92b5c7"),true)
-	if message != "": label(group,cfg.word(message),Vector2(0,595),17,AMBER)
+		var key = keys[i]
+		button(group,key,cfg.word(key),Vector2(-7,274+66*i),Vector2(330,57),i==0)
+	if message != "": label(group,cfg.word(message),Vector2(0,558),17,AMBER)
+	var version = label(safe,"v"+str(ProjectSettings.get_setting("application/config/version")),Vector2.ZERO,15,Color("abbfc7"))
+	version.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	version.position.x = 60
 
 func settings(in_game:bool):
 	clear(not in_game,true)
-	var body = panel(608,612)
-	label(body,cfg.word("settings"),Vector2(32,24),34,WHITE,true)
+	var body = column(596)
+	section(body,cfg.word("settings"))
 	var v = cfg.values
 	var names = ["Русский" if v.lang == "ru" else "English","× %.1f" % v.sensitivity,
 		str(v.size),str(roundi(v.quality*100))+"%",str(v.fps),cfg.word("on" if v.timer else "off")]
 	var i := 0
 	for key in cfg.OPTIONS:
-		var y = 93+69*i
-		label(body,cfg.word(key),Vector2(32,y+9),22)
-		button(body,"cfg_"+key,names[i],Vector2(384,y),Vector2(192,52))
+		var y = 93+65*i
+		rect(body,Vector2(0,y+60),Vector2(577,1),Color("8abdd240"))
+		label(body,cfg.word(key),Vector2(0,y+13),22)
+		button(body,"cfg_"+key,names[i],Vector2(352,y),Vector2(225,56))
 		i += 1
-	button(body,"back",cfg.word("back"),Vector2(32,528),Vector2(544,57),true)
+	button(body,"back",cfg.word("back"),Vector2(-8,525),Vector2(214,56),true)
 
 func credits():
 	clear(true,true)
-	var body = panel(730,432)
-	label(body,cfg.word("credits"),Vector2(32,26),33,MINT,true)
-	label(body,cfg.word("by"),Vector2(32,96),22)
-	label(body,"Godot 4.4.1   /   MIT   /   godotengine.org/license",Vector2(32,144),21)
-	label(body,"Russo One   /   Jovanny Lemonad   /   SIL OFL 1.1",Vector2(32,192),21)
-	label(body,"Manrope   /   The Manrope Project Authors   /   SIL OFL 1.1",Vector2(32,240),21)
-	button(body,"back",cfg.word("back"),Vector2(32,342),Vector2(666,59),true)
+	var body = column(459)
+	section(body,cfg.word("credits"))
+	label(body,cfg.word("by"),Vector2(0,102),22,AMBER)
+	label(body,cfg.word("art"),Vector2(0,300),17)
+	label(body,"Godot 4.4.1   /   MIT   /   godotengine.org/license",Vector2(0,161),20)
+	label(body,"Russo One   /   Jovanny Lemonad   /   SIL OFL 1.1",Vector2(0,209),20)
+	label(body,"Manrope   /   The Manrope Project Authors   /   SIL OFL 1.1",Vector2(0,257),20)
+	button(body,"back",cfg.word("back"),Vector2(-8,361),Vector2(214,56),true)
 
 func confirm():
 	clear(true,true)
-	var body = panel(636,275)
-	var msg = label(body,cfg.word("replace"),Vector2(32,46),25,WHITE,true)
+	var body = column(316)
+	section(body,cfg.word("new"))
+	var msg = label(body,cfg.word("replace"),Vector2(0,108),24)
 	msg.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	msg.size = Vector2(568,102)
-	button(body,"back",cfg.word("back"),Vector2(32,176),Vector2(273,60),true)
-	button(body,"reset",cfg.word("yes"),Vector2(322,176),Vector2(282,60))
+	msg.size = Vector2(511,93)
+	button(body,"back",cfg.word("back"),Vector2(-8,226),Vector2(225,60),true)
+	button(body,"reset",cfg.word("yes"),Vector2(241,226),Vector2(295,60))
 
 func pause_screen():
 	clear(false,true)
-	var body = panel(456,354)
-	label(body,cfg.word("pause"),Vector2(28,26),34,WHITE,true)
+	var body = column(352)
+	section(body,cfg.word("pause"))
 	var i = 0
 	for key in ["resume","settings","menu"]:
-		button(body,key,cfg.word(key),Vector2(28,94+i*75),Vector2(400,60),i==0)
+		button(body,key,cfg.word(key),Vector2(-8,112+i*72),Vector2(356,60),i==0)
 		i += 1
 
 func hud(room,data):
 	clear()
-	var plaque = rect(safe,Vector2.ZERO,Vector2(454,85),Color("061422eb"))
-	rect(plaque,Vector2.ZERO,Vector2(4,85),MINT)
-	label(plaque,"01   /   "+cfg.word(data.room),Vector2(20,11),16,MINT,true)
+	shade(Color(INK,.9),Color(INK,0),true).anchor_bottom = .24
 	var task = "ride" if data.room == "corridor" else ("leave" if data.choices.has("order") else "answer")
-	label(plaque,cfg.word(task),Vector2(20,36),21,WHITE,true)
-	var slot = place(safe,Control.new(),Vector2(-74,0),Vector2(74,64),Vector2(1,0))
-	pause_key = button(slot,"pause","II",Vector2.ZERO,slot.size,false,-1,26)
+	var focus = {"ride":"lift","leave":"door","answer":"terminal"}[task]
+	var plaque = place(safe,Control.new(),Vector2(17,10),Vector2(426,75))
+	label(plaque,cfg.word(data.room),Vector2(0,0),15,AMBER,true)
+	var objective = label(plaque,cfg.word(task),Vector2(0,23),21)
+	objective.add_theme_font_override("font",bold)
+	objective.add_theme_color_override("font_shadow_color",INK)
+	var slot = place(safe,Control.new(),Vector2(-74,0),Vector2(74,65),Vector2(1,0))
+	pause_key = button(slot,"pause","",Vector2.ZERO,slot.size)
 	stick = place(safe,Stick.new(),Vector2(44,-218),Vector2(180,180),Vector2(0,1))
 	stick.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var area = place(safe,Control.new(),Vector2(-294,-136),Vector2(254,82),Vector2.ONE)
+	var area = place(safe,Control.new(),Vector2(-282,-139),Vector2(260,69),Vector2.ONE)
 	interact = button(area,"use","",Vector2.ZERO,area.size,true)
 	interact.visible = false
 	for spot in room.points:
-		var tag = Panel.new()
-		tag.add_theme_stylebox_override("panel",style(Color("041528df"),Color("59989d")))
+		var tag = Reticle.new()
+		tag.goal = spot.key == focus
 		tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		place(safe,tag,Vector2.ZERO,Vector2(0,36))
-		var nameplate = label(tag,cfg.word(spot.key),Vector2(13,5),17,WHITE,true)
-		tag.size.x = nameplate.size.x + 26
+		place(safe,tag,Vector2.ZERO,Vector2(40,40))
 		marks[spot] = tag
-	notice = label(safe,"",Vector2.ZERO,17,AMBER,true)
+	notice = label(safe,"",Vector2.ZERO,17,WHITE)
 	notice.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	notice.add_theme_constant_override("outline_size",6)
+	notice.add_theme_constant_override("outline_size",5)
 	notice.add_theme_color_override("font_outline_color",INK)
 	notice.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	notice.offset_left = -290
 	notice.offset_right = 290
 	notice.offset_top = -42
 	notice.offset_bottom = -8
-	if not data.choices.has("order"): notice.text = cfg.word("move")
+	if not data.choices.has("order"):
+		notice.text = cfg.word("move")
+		var tween = notice.create_tween()
+		tween.tween_interval(5)
+		tween.tween_property(notice,"modulate:a",0,.45)
 
 func markers(camera, nearby):
 	interact.visible = nearby != null
 	if nearby: interact.text = cfg.word(nearby.key)
-	var occupied := [Rect2(Vector2.ZERO,Vector2(460,91)),stick.get_rect(),pause_key.get_global_rect()]
-	occupied.append(Rect2(safe.size*0.5-Vector2(62,132),Vector2(124,268)))
-	if interact.visible: occupied.append(interact.get_global_rect())
+	var occupied := [Rect2(Vector2.ZERO,Vector2(440,87)),stick.get_rect(),Rect2(pause_key.global_position-safe.position,pause_key.size)]
+	occupied.append(Rect2(safe.size*0.5-Vector2(76,166),Vector2(152,332)))
+	if interact.visible: occupied.append(Rect2(interact.global_position-safe.position,interact.size))
 	for spot in marks:
 		var tag = marks[spot]
-		var pos = spot.global_position
 		tag.visible = false
-		if camera.is_position_behind(pos): continue
-		var point = camera.unproject_position(pos)-safe.position
+		if camera.is_position_behind(spot.global_position): continue
+		var point = camera.unproject_position(spot.global_position)-safe.position
 		tag.position = point-tag.size*0.5
+		if tag.goal: tag.position = tag.position.clamp(Vector2(0,78),safe.size-tag.size)
 		if not Rect2(Vector2.ZERO,safe.size).encloses(tag.get_rect()): continue
 		if occupied.any(func(r): return r.intersects(tag.get_rect())): continue
 		tag.visible = true
-		tag.get_child(0).modulate = MINT if spot == nearby else WHITE
+		tag.near = spot == nearby
 		occupied.append(tag.get_rect())
 
 func dialogue(story, timed):
-	clear(false,true)
-	var body = panel(828,465 if story.options.size() > 0 else 284)
-	label(body,cfg.word(story.line.speaker),Vector2(30,26),20,MINT,true)
-	var text = label(body,cfg.local(story.line.text),Vector2(30,67),int(cfg.values.size))
+	clear()
+	shade(Color(INK,.0),Color(INK,.98))
+	var shade_right = shade(Color(INK,0),Color(INK,.95))
+	shade_right.anchor_left = .36
+	var has_choice = not story.options.is_empty()
+	var base_y = -218 if has_choice else -128
+	var body = place(safe,Control.new(),Vector2(-585,base_y),Vector2(540,444),Vector2(1,.5))
+	rect(body,Vector2(0,10),Vector2(32,3),AMBER)
+	label(body,cfg.word(story.line.speaker),Vector2(45,-2),19,AMBER,true)
+	var text = label(body,cfg.local(story.line.text),Vector2(0,46),int(cfg.values.size)+3)
 	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	text.size = Vector2(768,106)
+	text.size = Vector2(537,157)
 	if story.id == "terminal":
-		button(body,"cancel",cfg.word("close"),Vector2(638,14),Vector2(160,46),false,-1,17)
+		button(body,"cancel",cfg.word("close"),Vector2(486,-14),Vector2(55,55))
 	if timed and story.seconds > 0:
-		meter = rect(body,Vector2(30,153),Vector2(768,4),AMBER)
-	if story.options.is_empty():
-		button(body,"advance",cfg.word("next"),Vector2(30,194),Vector2(768,60),true)
-	else:
+		rect(body,Vector2(0,126),Vector2(526,3),Color("ffffff33"))
+		meter = rect(body,Vector2(0,126),Vector2(526,3),AMBER)
+	if has_choice:
 		for i in story.options.size():
 			var option = story.options[i]
-			var reply = button(body,"pick",cfg.local(option.text),Vector2(30,178+i*67),Vector2(768,57),false,i)
-			reply.alignment = HORIZONTAL_ALIGNMENT_LEFT
+			button(body,"pick",cfg.local(option.text),Vector2(-8,157+i*69),Vector2(545,59),false,i,22)
+	else:
+		button(body,"advance",cfg.word("next"),Vector2(-8,223),Vector2(248,60),true)
 
 func summary(data,story,ok):
 	clear(true,true)
-	var body = panel(678,424)
-	label(body,cfg.word("preview"),Vector2(32,32),19,MINT,true)
-	label(body,cfg.word("done"),Vector2(32,75),35,WHITE,true)
-	var y = 145
+	var body = column(454)
+	section(body,cfg.word("done"))
+	label(body,cfg.word("preview"),Vector2(0,92),19,MINT)
+	var y = 162
 	for pair in [["order","terminal"],["route","route"]]:
 		for option in story.lines[pair[1]].options:
 			if option.id == data.choices[pair[0]]:
-				label(body,cfg.word(pair[0])+"    /    "+cfg.local(option.text),Vector2(32,y),21)
-		y += 50
-	label(body,cfg.word("saved" if ok else "failed"),Vector2(32,268),18,AMBER)
-	button(body,"menu",cfg.word("menu"),Vector2(32,334),Vector2(614,60),true)
+				label(body,cfg.word(pair[0]),Vector2(0,y),20,AMBER)
+				label(body,cfg.local(option.text),Vector2(138,y),21)
+		y += 54
+	label(body,cfg.word("saved" if ok else "failed"),Vector2(0,298),18)
+	button(body,"menu",cfg.word("menu"),Vector2(-8,372),Vector2(315,60),true)

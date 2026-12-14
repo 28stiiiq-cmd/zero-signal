@@ -36,7 +36,7 @@ func run():
 	game = SCENE.instantiate()
 	root.add_child(game)
 	await frames(2)
-	assert(game.mode == "menu" and game.view.buttons["continue"].disabled)
+	assert(game.mode == "menu" and not game.view.buttons.has("continue"))
 	button("settings")
 	button("cfg_lang")
 	assert(game.view.buttons.back.text == "Back")
@@ -54,6 +54,10 @@ func run():
 	await frames(3)
 	player = game.scenes.current.player
 	assert(game.mode == "play" and game.scenes.current.nearest() == null)
+	assert(player.pose.rig.get_bone_count() == 17)
+	assert(game.scenes.current.find_children("*","MeshInstance3D",true,false).size() >= 10)
+	for mesh in game.scenes.current.find_children("*","MeshInstance3D",true,false):
+		assert(not mesh.mesh is BoxMesh)
 	var stick = game.view.stick.get_global_rect().get_center()
 	touch(0,stick,true)
 	drag(0,stick+Vector2(70,0),Vector2(70,0))
@@ -66,6 +70,7 @@ func run():
 	player.aim()
 	await frames(26)
 	assert(player.position.x > 0.75)
+	assert(player.pose.stride > .5 and player.pose.phase > 0)
 	touch(0,stick,false)
 	assert(player.axis.is_zero_approx())
 	game.notification(MainLoop.NOTIFICATION_APPLICATION_PAUSED)
@@ -79,8 +84,9 @@ func run():
 	Input.action_release("ui_right")
 	assert(player.position.x < 4.2 and player.position.x > 3.9)
 	button("use")
-	assert(game.story.id == "locked")
+	assert(game.story.id == "locked" and player.in_portrait and player.camera.h_offset > 0)
 	button("advance")
+	assert(not player.in_portrait and player.camera.h_offset == 0)
 	for key in ["mirror","window","photo"]:
 		player.position = {"mirror":Vector3(-3.55,0,2.1),"window":Vector3(0,0,-2.62),"photo":Vector3(-3.5,0,1.05)}[key]
 		await frames(2)

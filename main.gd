@@ -40,6 +40,7 @@ func menu():
 	view.menu(restored != null,message)
 
 func play():
+	scenes.current.player.portrait(false)
 	mode = "play"
 	scenes.current.player.sensitivity = settings.values.sensitivity
 	view.hud(scenes.current,state.data)
@@ -89,6 +90,8 @@ func use():
 		_: story.start(spot.key,state.data)
 
 func show_dialogue():
+	scenes.current.player.portrait(true)
+	scenes.current.update_walls()
 	mode = "dialogue"
 	view.dialogue(story,settings.values.timer)
 
@@ -215,4 +218,4 @@ func _physics_process(delta):
 	elif mode == "dialogue" and settings.values.timer:
 		story.tick(delta)
 		if mode == "dialogue" and view.meter:
-			view.meter.size.x = 768*story.seconds/story.line.time
+			view.meter.size.x = 526*story.seconds/story.line.time
