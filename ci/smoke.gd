@@ -1,46 +1,153 @@
 extends SceneTree
 
 const SCENE = preload("res://main.tscn")
+var game
+var player
 
 func _initialize():
 	run.call_deferred()
 
+func button(key):
+	assert(game.view.buttons.has(key))
+	var b = game.view.buttons[key]
+	assert(b.visible and not b.disabled)
+	assert(root.get_visible_rect().encloses(b.get_global_rect()))
+	b.pressed.emit()
+
+func touch(index:int, point:Vector2, pressed:bool):
+	var event := InputEventScreenTouch.new()
+	event.index = index
+	event.position = point
+	event.pressed = pressed
+	root.push_input(event,true)
+
+func drag(index:int, pos:Vector2, delta:Vector2):
+	var event := InputEventScreenDrag.new()
+	event.index = index
+	event.position = pos
+	event.relative = delta
+	root.push_input(event,true)
+
+func frames(n:int):
+	for i in range(n):
+		await physics_frame
+
 func run():
-	var game = SCENE.instantiate()
+	game = SCENE.instantiate()
 	root.add_child(game)
-	await physics_frame
-	game.open_dialog()
-	assert(not game.dialog.visible)
-	var pad = game.hud.get_node("Movement")
-	var right = pad.get_child(5)
-	var up = pad.get_child(1)
-	for arrow in [right, up]:
-		arrow.button_down.emit()
-		for frame in range(48):
-			await physics_frame
-		arrow.button_up.emit()
-	await physics_frame
-	assert(not game.interact.disabled)
-	assert(game.touch_dirs.is_empty())
-	var traits = ["pragmatism", "curiosity", "caution", "restraint"]
-	for i in range(traits.size()):
-		game.interact.pressed.emit()
-		await process_frame
-		await process_frame
-		assert(game.dialog.visible and not game.hud.visible)
-		assert(root.get_visible_rect().encloses(game.dialog.get_global_rect()))
-		var content = game.dialog.get_child(0)
-		var replies = content.find_children("*", "Button", false, false)
-		assert(replies.size() == 5)
-		replies[i].pressed.emit()
-		var saved = JSON.parse_string(FileAccess.get_file_as_string(game.SAVE))
-		assert(saved.first_reply == i and saved.trait == traits[i])
-		content.get_child(-1).pressed.emit()
-		assert(not game.dialog.visible and game.status.text == game.COMPLETE)
+	await frames(2)
+	assert(game.mode == "menu" and game.view.buttons["continue"].disabled)
+	button("settings")
+	button("cfg_lang")
+	assert(game.view.buttons.back.text == "Back")
+	button("cfg_quality")
+	assert(is_equal_approx(root.scaling_3d_scale,1))
+	button("cfg_lang")
+	button("back")
+	var start = game.view.buttons.new.get_global_rect().get_center()
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.position = start
+	click.pressed = true
+	root.push_input(click,true)
+	click.pressed = false
+	root.push_input(click,true)
+	await frames(3)
+	player = game.scenes.current.player
+	assert(game.mode == "play" and game.scenes.current.nearest() == null)
+	var stick = game.view.stick.get_global_rect().get_center()
+	touch(0,stick,true)
+	drag(0,stick+Vector2(70,0),Vector2(70,0))
+	touch(1,Vector2(920,370),true)
+	drag(1,Vector2(980,370),Vector2(60,0))
+	assert(player.axis.x > 0.8 and player.yaw < -0.1)
+	touch(1,Vector2(980,370),false)
+	assert(player.move_finger == 0 and player.look_finger == -1)
+	player.yaw = 0.0
+	player.aim()
+	await frames(26)
+	assert(player.position.x > 0.75)
+	touch(0,stick,false)
+	assert(player.axis.is_zero_approx())
+	game.notification(MainLoop.NOTIFICATION_APPLICATION_PAUSED)
+	var frozen = player.position
+	await frames(5)
+	assert(game.mode == "pause" and player.position == frozen)
+	game.notification(MainLoop.NOTIFICATION_APPLICATION_RESUMED)
+	button("resume")
+	Input.action_press("ui_right")
+	await frames(87)
+	Input.action_release("ui_right")
+	assert(player.position.x < 4.2 and player.position.x > 3.9)
+	button("use")
+	assert(game.story.id == "locked")
+	button("advance")
+	for key in ["mirror","window","photo"]:
+		player.position = {"mirror":Vector3(-3.55,0,2.1),"window":Vector3(0,0,-2.62),"photo":Vector3(-3.5,0,1.05)}[key]
+		await frames(2)
+		button("use")
+		assert(game.story.id == key)
+		button("advance")
+	assert(game.state.data.secrets.photo)
+	player.position = Vector3(2.6,0,1.2)
+	Input.action_press("ui_up")
+	await frames(70)
+	Input.action_release("ui_up")
+	assert(player.position.z > -2.05 and player.position.z < -1.7)
+	touch(2,game.view.interact.get_global_rect().get_center(),true)
+	assert(game.mode == "dialogue" and game.story.id == "terminal")
+	assert(game.story.options.size() == 4)
+	button("cancel")
+	assert(game.state.data.choices.is_empty())
+	button("use")
+	game.pause_game()
+	var remaining = game.story.seconds
+	await frames(6)
+	assert(game.story.seconds == remaining)
+	button("resume")
+	button("pick1")
+	assert(game.state.data.choices.order == "curiosity")
+	button("advance")
+	player.position = Vector3(3.43,0,1.46)
+	await frames(3)
+	button("use")
+	button("advance")
+	await frames(3)
+	assert(game.state.data.room == "corridor")
+	player = game.scenes.current.player
+	Input.action_press("ui_down")
+	await frames(25)
+	Input.action_release("ui_down")
+	button("use")
+	assert(game.state.data.room == "apartment")
+	button("use")
+	button("advance")
+	Input.action_press("ui_up")
+	await frames(62)
+	Input.action_release("ui_up")
+	button("use")
+	assert(game.story.id == "voice")
+	button("advance")
+	assert(game.story.options.size() == 4)
+	button("pick3")
+	assert(game.state.data.trust.signal == 1)
+	button("advance")
+	assert(game.mode == "summary" and game.saved)
+	button("menu")
 	game.queue_free()
 	await process_frame
-	var resumed = SCENE.instantiate()
-	root.add_child(resumed)
-	assert(resumed.flags.trait == traits.back() and resumed.status.text == resumed.COMPLETE)
+	game = SCENE.instantiate()
+	root.add_child(game)
+	button("continue")
+	assert(game.state.data.room == "corridor" and game.state.data.choices.route == "listen")
+	assert(game.state.data.secrets.photo and game.state.data.progress.ep01 == "landing")
+	button("pause")
+	button("menu")
+	button("new")
+	assert(game.mode == "confirm")
+	button("back")
+	button("new")
+	button("reset")
+	assert(game.state.data.choices.is_empty() and not game.state.data.secrets.has("photo"))
 	print("ZERO SIGNAL smoke OK")
 	quit()

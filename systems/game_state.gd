@@ -31,6 +31,8 @@ static func valid(d) -> bool:
 			return false
 	if d.choices.has("order") and d.choices.order not in TRAITS:
 		return false
-	if d.room == "corridor" and not d.choices.has("order"):
+	if d.choices.has("route") and d.choices.route not in ["stairs","express","service","listen"]:
+		return false
+	if (d.room == "corridor" or d.choices.has("route")) and not d.choices.has("order"):
 		return false
 	return d.progress.get("ep01") in ["started", "accepted", "landing"]
