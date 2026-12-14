@@ -43,8 +43,10 @@ godot --version | grep -q '^4\.4\.1\.stable'
 path=.
 if [[ $mode == packaged ]]; then
   path=${2:?Missing unzipped assets}
-elif [[ $mode == all || ! -e .godot/global_script_class_cache.cfg ]] || find assets -type f -newer .godot/global_script_class_cache.cfg -print -quit | grep -q .; then
+elif [[ $mode == all || ! -e .godot/zero-import || ! -e .godot/global_script_class_cache.cfg ]] ||
+    find assets project.godot signal*.svg -type f -newer .godot/zero-import -print -quit | grep -q .; then
   run_step import timeout 150 godot --headless --import
+  touch .godot/zero-import
   echo 'Godot 4.4.1 import OK'
 fi
 for test in "${tests[@]}"; do
