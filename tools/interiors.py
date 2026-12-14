@@ -92,8 +92,32 @@ def shell(hall):
             p([(-w/2,y,.07),(w/2,y,.07)],r,tint,10)
         for i in range(-2,3):
             b((i*w*.184,1.74,.026),(w*.18,2.89,.036),.015,'2e4158',res=1)
+        # Service conduits attached to the wall groups for correct cutaways.
+        if key in ['West','East'] or hall:
+            for i in [0,1]:
+                y=3.08+i*.105
+                p([(-w*.48,y,.145),(w*.48,y,.145)],.038,steel if i else night)
+            for x1 in range(-3,4):
+                b((x1,3.126,.157),(.061,.244,.09),.02,trim)
+            for k in range(3):
+                x1=-w*.442+k*w*.3
+                p([(x1,.245,.144),(x1+w*.253,.245,.144)],.013,signal if key=='East' else 'ff2168')
         if hall:
-            if key in ['North','South']: gate(signal if key=='North' else amber)
+            if key in ['North','South']:
+                gate(signal if key=='North' else amber)
+                for side in [-1,1]:
+                    for i in range(3):
+                        x1=side*(3.25+.147*i)
+                        r=.061 if i else .084
+                        p([(x1,.09,.16),(x1,2.52,.16),(x1+.165*side,2.77,.16),(x1+.165*side,3.46,.16)],r,steel if i else night,10)
+                        for y in [.54,2.22]:
+                            o((x1,y,.16),(r*2.35,.098,r*2.35),trim,k=.49,n=12,h=4)
+                    # Backplane under each advertising panel.
+                    sx=2.48 if side>0 else -2.32
+                    frame(sx,1.66,.135,1.383,2.379,.067,.038,night)
+                    for i in range(6):
+                        b((sx-.52+i*.111,.412,.141),(.043,.081,.033),.009,amber,(0,0,-.48))
+
             else:
                 for i in [-2,0,2]:
                     frame(i,1.64,.1,1.8,2.48,.29,.052,night)
@@ -104,6 +128,8 @@ def shell(hall):
             m.pivot[2]=1.46
             gate(amber)
             m.pivot[2]=0
+            for i in [0,1]:
+                cable(-3.06,3.27+i*.14,.25,night if not i else steel)
             for i in range(11):
                 b((-1.9,.61+i*.187,.149),(1.79,.084,.144),.04,wood)
         elif key=='West':
@@ -112,6 +138,8 @@ def shell(hall):
             frame(-2.38,1.49,.24,1.16,2.29,.31,.019,heat)
             for i in [0,1]:
                 b((-2.39+i*.21,1.6,.247),(.04+i*.06,1.58,.012),.005,'a9c5cc',(0,0,-.24))
+            cable(-1.17,3.34,.21,night)
+            cable(-.88,3.48,.24,steel)
             for j in range(12):
                 b((1.65+j*.131,1.7,.12),(.076,2.75,.11),.033,wood)
         elif key=='North':
@@ -126,6 +154,7 @@ def shell(hall):
                 for j in range(3):
                     p([(x0+j*.105,.1,.132),(x0+j*.105,3.49,.132)],.041,trim if j==1 else night)
             for i in range(3): cable(2.36,3.24+i*.1,.28,night)
+            p([(-3.34,.682,.394),(1.96,.682,.394)],.012,signal)
             lamp(-3.64,2.12,.84)
             plant(-1.33,.79,.27,.68)
             b((3.11,2.45,.24),(1.39,.075,.37),.031,wood)
@@ -221,9 +250,17 @@ def landing():
         for z in [-2,0,2]:
             for dx,r,col in [(0,.28,night),(-.116,.162,steel),(-.24,.054,amber)]:
                 p([((3.38+dx)*s,.032,z),((3.38+dx)*s,2.156,z),((3.316+dx)*s,2.49,z),((3.04+dx)*s,2.81,z),((2.69+dx)*s,3.16,z),((2.54+dx)*s,3.48,z)],r,col,12)
+            for i in range(7):
+                theta = -pi*.5-.20+i*.18
+                x = (3.38+cos(theta)*.279)*s
+                b((x,1.935,z-sin(theta)*.28),(.032,.122,.023),.006,trim,(0,s*theta,.19))
             for y in [.25,.41,2.08]:
                 ring((3.38*s,y,z),.28,.049,trim,steps=20)
         m.group('Roof')
+        for row in [-2,0,2]:
+            for i in [0,1,2]:
+                path=[(s*(1.9+.08*i),3.29,row-1.11),(s*2.41,2.92+i*.097,row-.92),(s*2.93,2.62+i*.11,row-.46),(s*3.1,2.48+i*.13,row)]
+                p(path,.018 if i else .031,night if i else steel)
         for j in range(3):
             p([(s*(1.71+j*.27),3.24,-3.44),(s*(1.71+j*.27),3.24,3.44)],.112,steel if j!=1 else night,12)
 

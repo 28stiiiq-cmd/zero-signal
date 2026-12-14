@@ -84,6 +84,7 @@ func load_run(fresh: bool):
 			return
 		state.data = result
 	scenes.enter(state.data)
+	scenes.current.set_effects(settings.values.quality)
 	if fresh: state.data.flags.opening = true
 	checkpoint(fresh)
 	if state.data.flags.get("opening",false):
@@ -97,6 +98,7 @@ func switch_room(key: String):
 	state.data.at = [0.0,1.08] if key == "corridor" else [3.1,1.45]
 	state.data.yaw = 0.0
 	scenes.enter(state.data)
+	scenes.current.set_effects(settings.values.quality)
 	checkpoint()
 	play()
 
@@ -175,6 +177,7 @@ func command(key: String, index := -1):
 			if key.begins_with("cfg_"):
 				var ok = settings.cycle(key.trim_prefix("cfg_"))
 				settings.apply(get_viewport())
+				if scenes.current: scenes.current.set_effects(settings.values.quality)
 				view.settings(scenes.current != null)
 				if not ok: view.label(view.safe,settings.word("failed"),Vector2.ZERO)
 

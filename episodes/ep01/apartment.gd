@@ -2,17 +2,7 @@ extends "res://episodes/ep01/room.gd"
 
 func furnish():
 	shell = preload("res://assets/models/studio.scn").instantiate()
-	var window := MeshInstance3D.new()
-	var pane := QuadMesh.new()
-	pane.size = Vector2(5.85,2.56)
-	window.mesh = pane
-	var sky := StandardMaterial3D.new()
-	sky.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	sky.albedo_texture = preload("res://assets/art/vector.png")
-	sky.albedo_color = Color("bbd9e7")
-	window.material_override = sky
-	window.position = Vector3(-0.61,1.975,-3.418)
-	shell.find_child("North",true,false).add_child(window)
+	preload("res://episodes/ep01/neon.gd").studio(shell)
 	solid(Vector3(-2.87,0.27,-1.85),Vector3(2.06,0.54,2.71))
 	solid(Vector3(2.6,0.49,-2.76),Vector3(2.5,0.98,1.05))
 	solid(Vector3(-3.74,0.47,0.37),Vector3(1,0.94,0.71))

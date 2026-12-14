@@ -61,8 +61,8 @@ func step(delta:float):
 	var cam = p.camera
 	if t < 12:
 		var u = smoothstep(0.,12.,t)
-		cam.position = Vector3(-1.22+u*1.35,2.04,-4.05+u*1.94)
-		cam.look_at(Vector3(-.5,1.96,-3.45))
+		cam.position = Vector3(-.86+u*1.1,1.909,-3.28+u*1.12)
+		cam.look_at(Vector3(-.66+.38*u,1.96,-3.45))
 		cam.fov = 49+u*10
 	elif not p.in_portrait:
 		p.portrait(true,"prologue","signal")
@@ -93,12 +93,15 @@ func _draw():
 			var y = fmod(i*173.7+t*(420+i%6*82),h)
 			var x = fposmod(i*379.5-y*.16,w)
 			draw_line(Vector2(x,y),Vector2(x-3,y+19),Color(.66,.86,1,.25),1.2)
-		for i in 7:
-			var x = fmod(i*366+t*(195+i*25),w)
-			var y = h*(.42+.04*i)
-			draw_line(Vector2(x-32,y+4),Vector2(x,y),Color(.52,.98,1,.52),2)
 		if t < 4:
-			draw_string(view.TITLE,Vector2(72,h*.68),view.cfg.word("city")+"    /    2091",HORIZONTAL_ALIGNMENT_LEFT,-1,26,view.WHITE)
+			var x = 56 + view.safe.position.x
+			var y = h-179
+			var title = view.cfg.word("city")
+			var length_px = view.TITLE.get_string_size(title,HORIZONTAL_ALIGNMENT_LEFT,-1,25).x+152
+			draw_rect(Rect2(x,y,length_px,55),Color(.014,.041,.09,.91))
+			draw_rect(Rect2(x,y,5,55),view.AMBER)
+			draw_string(view.TITLE,Vector2(x+21,y+37),title,HORIZONTAL_ALIGNMENT_LEFT,-1,25,view.WHITE)
+			draw_string(view.TITLE,Vector2(x+length_px-95,y+37),"2091",HORIZONTAL_ALIGNMENT_LEFT,-1,25,view.AMBER)
 		if t >= 8 and fmod(t,.87)<.09:
 			for i in 6:
 				draw_rect(Rect2(0,fmod(t*410+i*143,h),w,i+1),Color(.2,.93,.97,.22))

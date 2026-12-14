@@ -2,6 +2,7 @@ extends "res://episodes/ep01/room.gd"
 
 func furnish():
 	shell = preload("res://assets/models/landing.scn").instantiate()
+	preload("res://episodes/ep01/neon.gd").hall(shell)
 	paint.shader = preload("res://shaders/room.gdshader")
 	paint.set_shader_parameter("landing",true)
 	point("lift",0,2.21,-3,2.0)

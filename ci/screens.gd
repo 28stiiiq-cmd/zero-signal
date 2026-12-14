@@ -31,6 +31,12 @@ func run():
 	await shot("radio")
 	game.command("skip")
 	await shot("room")
+	var stage = game.scenes.current
+	stage.set_effects(.6)
+	await shot("low")
+	stage.set_effects(1.0)
+	await shot("high")
+	stage.set_effects(game.settings.values.quality)
 	game.command("pause")
 	await shot("paused")
 	game.command("resume")

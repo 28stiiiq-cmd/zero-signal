@@ -7,6 +7,8 @@ var points := []
 var shell: Node3D
 var paint := ShaderMaterial.new()
 var walls := {}
+var air
+var soft_lights := []
 
 func _ready():
 	var env := WorldEnvironment.new()
@@ -20,8 +22,14 @@ func _ready():
 		solid(Vector3(4.55*side,1.7,0),Vector3(0.18,3.4,7.3))
 	furnish()
 	paint.shader = preload("res://shaders/room.gdshader")
+	paint.set_shader_parameter("finish_map",preload("res://assets/neon/alloy.png"))
+	paint.set_shader_parameter("left_light",preload("res://assets/neon/lisa.png"))
+	paint.set_shader_parameter("right_light",preload("res://assets/neon/level.png"))
+	paint.set_shader_parameter("skyline",preload("res://assets/art/vector.png"))
 	add_child(shell)
+	air = preload("res://episodes/ep01/neon.gd").dust(shell)
 	for mesh in shell.find_children("*","MeshInstance3D",true,false):
+		if mesh.has_meta("atmosphere"): soft_lights.append(mesh)
 		if not mesh.material_override:
 			mesh.material_override = paint
 	for key in ["East","West","North","South","Roof"]:
@@ -68,3 +76,11 @@ func nearest():
 			distance = d
 			found = spot
 	return found
+
+func set_effects(scale_factor:float):
+	var economical = scale_factor < .7
+	paint.set_shader_parameter("simple",economical)
+	for light in soft_lights:
+		light.visible = not economical
+	air.visible = not economical
+	air.multimesh.visible_instance_count = 128 if scale_factor>.9 else 56
