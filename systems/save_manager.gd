@@ -7,16 +7,20 @@ const BACKUP = FILE + ".bak"
 const LEGACY = "user://zero_signal.json"
 var recovered := false
 
+func _parse(text: String):
+	var parser := JSON.new()
+	return parser.data if parser.parse(text) == OK else null
+
 func _read(path: String):
 	if not FileAccess.file_exists(path):
 		return null
-	var envelope = JSON.parse_string(FileAccess.get_file_as_string(path))
+	var envelope = _parse(FileAccess.get_file_as_string(path))
 	if not envelope is Dictionary or envelope.get("version") != VERSION:
 		return null
 	var body = envelope.get("payload")
 	if not body is String or body.sha256_text() != envelope.get("sha256"):
 		return null
-	var decoded = JSON.parse_string(body)
+	var decoded = _parse(body)
 	return decoded if State.valid(decoded) else null
 
 func restore():
@@ -28,7 +32,7 @@ func restore():
 	if result != null or FileAccess.file_exists(FILE) or FileAccess.file_exists(BACKUP):
 		return result
 	if FileAccess.file_exists(LEGACY):
-		var old = JSON.parse_string(FileAccess.get_file_as_string(LEGACY))
+		var old = _parse(FileAccess.get_file_as_string(LEGACY))
 		if old is Dictionary and typeof(old.get("first_reply")) in [TYPE_FLOAT, TYPE_INT] and old.first_reply >= 0 and old.first_reply < 4 and old.first_reply == int(old.first_reply):
 			var trait_id = State.TRAITS[int(old.first_reply)]
 			var migrated = State.new().data
