@@ -1,6 +1,6 @@
 # Карта ZERO SIGNAL
 
-Текущая ветка игры — `feature/lower-city-0.4.0`. Пролог находится в cinematics/prologue.gd, таймер в systems/qte_manager.gd, результат в flags.radio. Вывески и эффекты задаются в episodes/ep01/neon.gd, уровни детализации в room.gd. Следующая сцена начинается у шлюза 07. Состояние этапа и результаты проверок находятся в начале [журнала](DEVELOPMENT_STATUS.md). Сценарий и критерии — [ТЗ](MASTER_SPEC.md), разделы 7 и 22–27.
+Текущая ветка игры — `feature/afterglow-0.4.1`. Пролог находится в cinematics/prologue.gd, таймер в systems/qte_manager.gd, результат в flags.radio. Вывески и эффекты задаются в episodes/ep01/neon.gd, уровни детализации в room.gd. Уличные афиши используют assets/neon/broadcast.png и shaders/broadcast.gdshader. Следующая сцена начинается у шлюза 07. Состояние этапа и результаты проверок находятся в начале [журнала](DEVELOPMENT_STATUS.md). Сценарий и критерии — [ТЗ](MASTER_SPEC.md), разделы 7 и 22–27.
 
 | Задача | Точки входа |
 | --- | --- |
