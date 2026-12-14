@@ -2,7 +2,7 @@ extends Camera3D
 
 # Two tracks share a starting frame. Only the virtual lens moves during the line.
 const DURATION := 2.4
-const FRAME_OFFSET := .473
+const FRAME_OFFSET := .406
 var clips := AnimationPlayer.new()
 var mixer := AnimationTree.new()
 var shot_time := 0.0
@@ -42,8 +42,8 @@ func add_curve(clip:Animation, path:NodePath, start:float, finish:float):
 func frame(key:String, intensity:float):
 	if cue == key: return
 	cue = key
-	position = Vector3(.84,1.58,-.94)
-	look_at(get_parent().global_position+Vector3.UP*1.49)
+	position = Vector3(.613,1.554,-.903)
+	look_at(get_parent().global_position+Vector3.UP*1.551)
 	shot_time = 0.0
 	mixer.active = false
 	mixer.set("parameters/reaction/blend_amount",intensity)

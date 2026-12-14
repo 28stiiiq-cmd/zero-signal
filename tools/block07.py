@@ -135,6 +135,62 @@ for x in range(-27,29,11):
 for j in range(14):
     z=rng.uniform(-18,10)
     wire(np.array([-6.5,rng.uniform(6,12),z]),np.array([6.5,rng.uniform(6,12),z+rng.uniform(-3,3)]),rng.uniform(.72,2.1))
+# Night market. Broken runs of thermal duct, service gantries and suspended festoons.
+m.group("Market")
+for side in [-1,1]:
+    for j in range(3):
+        x=side*(5.63-.23*j)
+        y=5.1+.19*j
+        p([(x,9.3,-17),(x,y+.6,-17),(x,y,-16.3),(x,y,-7.2),(x,y+.5,-6.6),
+           (x,8.9,-6.6),(x,9.3,-6),(x,9.3,.52),(x,8.84,1.1),(x,y,1.1),(x,y-.35,1.56),(x,y-.35,12.7)],.142-j*.023,[steel,ink,'ac4125'][j],8)
+        for z in [-15,-13,-10,-8,2,4,8,11]:
+            h=y if z<0 else y-.35
+            tube((x,h,z),(x,h,z+.095),.17-j*.023,ink)
+    for z in [-14.,-7.65,2.1,7.]:
+        x=side*5.73
+        block(x,6.42,z,1.76,.17,3.83,deep)
+        for y in [6.9,7.39]:
+            tube((side*4.9,y,z-1.88),(side*4.9,y,z+1.88),.035,steel)
+        for i in range(7):
+            a=z-1.87+i*.622
+            tube((side*4.9,6.49,a),(side*4.9,7.44,a),.031,metal)
+    # Signal hoods on opposite corners of the crossing.
+    x=side*5.3
+    z=.05 if side<0 else -6
+    p([(x,.86,z),(x,3.42,z),(x-side*.47,3.93,z),(x-side*2.35,3.93,z)],.075,'bf6e21',8)
+    block(x-side*1.86,3.66,z,1.34,.56,.42,ink,.12)
+    for k in range(3):
+        a=x-side*1.86+(k-1)*.41
+        tube((a,3.66,z-.235),(a,3.66,z+.235),.16,[red,metal,deep][k])
+    for k in range(6):
+        tube((x,1.06+k*.17,z),(x,1.15+k*.17,z),.083,ink)
+# Uneven strings of warm bulbs across the pedestrian zones.
+for z,top,drop in [(-14.35,5.2,.96),(-7.3,5.57,.97),(2.21,6.1,1.28),(7.7,6.72,1.57)]:
+    wire(np.array([-6.,top,z]),np.array([6.,top-.63,z+1.85]),drop,ink,.027)
+    for j in range(1,18):
+        t=j/18
+        x,y,a=12*t-6,top-.63*t-4*t*(1-t)*drop,z+t*1.85
+        tube((x,y,a),(x,y-.115,a),.045,ink)
+        o((x,y-.144,a),(.136,.172,.136),white if j%3 else amber,n=8,h=4)
+# Noodle counters with vent stacks, steamers, crockery and fabric shop curtains.
+for side,z in [(-1,2.4),(1,-14.5)]:
+    m.transform((side*6.92,0,z),(0,-side*pi/2,0))
+    block(0,.52,.76,4.76,1.04,.64,ink,.1)
+    block(0,1.04,.89,4.91,.132,.69,'ba6135')
+    for j in range(13):
+        block((j-6)*.35,.55,1.092,.27,.68,.054,'864326')
+    block(0,.94,1.104,4.59,.041,.046,amber)
+    for x in [-1.88,-1.45,-1.02,1.6]:
+        l([(1.1,.07,.07),(1.18,.142,.142),(1.22,.15,.15)],cream,10,center=(x,0,.92))
+        tube((x-.04,1.19,.88),(x+.135,1.455,.87),.011,red)
+    for i in range(3):
+        tube((.82,1.1+i*.141,.88),(.82,1.23+i*.141,.88),.262,steel)
+    for j in range(8):
+        x=(j-3.5)*.597
+        block(x,2.28,.81,.56,.94,.045,'962738' if j%2 else 'b73427')
+        block(x,1.91,.839,.53,.031,.026,cream)
+        tube((x,2.27,.848),(x,2.27,.869),.143,cream)
+    m.transform()
 # Portal at the far end of the market.
 m.group('Dock')
 block(0,2.4,-20.4,13.85,4.8,1.66,deep,.26)
@@ -210,7 +266,12 @@ for s in [-1,1]:
     o((x,-.889,-.05),(.163,.035,.28),steel,n=8,k=.5,h=4)
 m.group('Body')
 l([(.607,.28,.218),(.818,.257,.185),(1.142,.19,.143),(1.381,.234,.146),(1.437,.155,.137),(1.474,.084,.096)],'654973',14,.78)
-l([(.645,.279,.219),(.677,.276,.218)],teal,14,.78)
+l([(.645,.279,.219),(.677,.276,.218)],cream,14,.78)
+for s in [-1,1]:
+    p([(s*.112,1.404,.11),(s*.148,1.283,.182),(s*.183,.833,.146),(s*.195,.623,.181)],.019,ink,6)
+    p([(s*.21,.827,.103),(s*.228,.787,-.087),(s*.184,1.014,-.079)],.023,deep,5)
+o((0,1.607,-.136),(.224,.073,.059),'0a1021',n=10,h=4)
+block(0,1.612,-.165,.139,.014,.013,teal)
 o((0,1.606,-.023),(.226,.292,.239),'b2755e',n=12,h=7)
 o((0,1.675,.019),(.308,.313,.309),'654973',n=12,h=7)
 o((0,1.572,-.117),(.19,.109,.081),ink,n=10,h=6)

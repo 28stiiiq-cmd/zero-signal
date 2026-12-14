@@ -34,7 +34,7 @@ vec3 mirror_panels(vec3 p, vec3 eye, float grain) {
 	vec2 panel = vec2((at.x-(at.x>0.?2.48:-2.32))/1.32,(at.y-1.66)/2.31);
 	vec2 uv = panel*vec2(1.,-1.)+.5;
 	float edge = 1.-smoothstep(.42,.56,max(abs(panel.x),abs(panel.y)));
-	vec3 ad = at.x<0. ? textureLod(left_light,uv,3.8).rgb : textureLod(right_light,uv,3.8).rgb;
+	vec3 ad = at.x<0. ? textureLod(left_light,clamp((uv-.5)*vec2(.54,.95)+vec2(.25,.5),vec2(.004),vec2(.496,.996)),3.8).rgb : textureLod(right_light,uv,3.8).rgb;
 	float frame = abs(abs(at.x)-1.21);
 	vec3 arch = vec3(.01,.78,1.)*exp(-frame*15.)*(1.-smoothstep(2.4,3.,at.y));
 	return edge*ad+arch;
@@ -61,8 +61,8 @@ void fragment() {
 		color += (base+.065)*vec3(1.,.46,.19)*pool(vec3(sign(p.x)*2.92,1.7,p.z)-p,n)*2.6;
 		color += base*vec3(.13,.21,.39)*max(0.,n.y);
 	}
-	vec3 pink = vec3(1.,.026,.255);
-	vec3 ice = vec3(.015,.6,1.);
+	vec3 pink = vec3(1.,.122,.048);
+	vec3 ice = vec3(.015,.87,.94);
 	color *= landing ? vec3(.40,.50,.70) : vec3(.51,.6,.81);
 	if (landing) {
 		color += (.13+base)*pink*pool(vec3(-2.51,1.56,-2.36)-p,n)*3.1;
@@ -145,6 +145,15 @@ void fragment() {
 	if ((base.r>.974 && base.g>.63) || (base.g>.974 && base.b>.89)) color = base;
 	if(landing && abs(p.x)>2.98 && base.r>.95 && base.b<.34)
 		color = p.x<0. ? vec3(1.,.18,.44) : vec3(.19,.94,1.);
+	// Shafts through the blind slats, interrupted beneath the sill.
+	if(!landing && base.r<.95 && base.g<.95){
+		float beam=p.x-.54*p.z+.48*p.y;
+		float occlusion=1.-smoothstep(2.12,2.2,abs(beam-.22));
+		float stripe=fract(beam*.97);
+		float slat=smoothstep(.08,.104,stripe)*(1.-smoothstep(.69,.718,stripe));
+		color*=vec3(.87,.86,.92);
+		color+=(base+.09)*vec3(.04,.44,.47)*slat*occlusion*max(0.,n.y-.49*n.z);
+	}
 	if (!OUTPUT_IS_SRGB) color = pow(color,vec3(2.2));
 	ALBEDO = color;
 }

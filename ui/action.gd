@@ -92,6 +92,8 @@ func _draw():
 	if role == "pause":
 		var center = size/2
 		draw_circle(center,27,Color("071524ad"))
+		draw_arc(center,26,-2.62,-.52,20,Color("58ffe8"),2.1,true)
+		draw_arc(center,26,.52,2.62,20,AMBER,2.1,true)
 		for i in [-1,1]: draw_rect(Rect2(center+Vector2(i*5-2,-10),Vector2(4,20)),AMBER if is_pressed() else PAPER)
 		return
 	if role.begins_with("cfg_"):
@@ -100,7 +102,10 @@ func _draw():
 		arrow(w-16,h*.5)
 		x = w-45-face.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,pixels).x
 	elif role == "pick":
-		ribbon(w,h,bg if hot else Color("102538d9").lerp(Color("21435a"),glow))
+		ribbon(w,h,bg if hot else Color("0d192bf4").lerp(Color("134059"),glow))
+		var stripe = INK if hot else Color("50fada")
+		draw_line(Vector2(15,1),Vector2(4,h-2),stripe,3.,true)
+		draw_line(Vector2(w-47,h-1),Vector2(w-14,h-1),Color(stripe,.65),1.6,true)
 		draw_string(face,Vector2(29,y-1),"%02d" % (number+1),HORIZONTAL_ALIGNMENT_LEFT,-1,17,INK if hot else AMBER)
 		draw_line(Vector2(65,16),Vector2(59,h-16),Color(ink,.4),1.5,true)
 		x = 83+glow*4

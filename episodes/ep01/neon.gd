@@ -39,13 +39,23 @@ static func signboard(parent, at, width, angle, face, tint):
 	glow(parent,at+outward*.026,dims*1.44,angle,tint,.16)
 	glow(parent,at-outward*.024,dims*2.3,angle,tint,.48)
 
+# Shared two-up LED print, addressed in the shader to avoid a second texture.
+static func print_panel(parent, at:Vector3, width:float, yaw:float, echo:bool):
+	var dims = Vector2(width,width*2.)
+	var mat = quad(parent,at,dims,yaw,preload("res://shaders/broadcast.gdshader"))
+	mat.set_shader_parameter("atlas",preload("res://assets/neon/broadcast.png"))
+	mat.set_shader_parameter("echo",echo)
+	mat.set_shader_parameter("phase",at.z+.7*at.x)
+	var behind = at-Vector3(sin(yaw),0,cos(yaw))*.03
+	glow(parent,behind,dims*1.95,yaw,Color("19ffcf") if echo else Color("ff421a"),.69)
+
 static func studio(shell):
 	var north = shell.get_node("North")
 	var pane = quad(north,Vector3(-.61,1.975,-3.418),Vector2(5.85,2.56),0.,preload("res://shaders/night_window.gdshader"))
 	pane.set_shader_parameter("city",preload("res://assets/art/vector.png"))
 	pane.set_shader_parameter("advert",preload("res://assets/neon/avenue.png"))
 	pane.set_shader_parameter("glass",preload("res://assets/neon/alloy.png"))
-	signboard(shell.get_node("West"),Vector3(-4.28,1.94,.04),1.32,PI/2,FOX,ROSE)
+	print_panel(shell.get_node("West"),Vector3(-4.28,1.94,.04),1.18,PI/2,false)
 	signboard(shell.get_node("East"),Vector3(4.24,1.69,-1.89),1.24,-PI/2,METRO,CYAN)
 	signboard(shell.get_node("South"),Vector3(-1.32,1.65,3.32),1.32,PI,preload("res://assets/neon/shift.png"),Color("ff7321"))
 	signboard(shell.get_node("Desk"),Vector3(2.612,1.52,-2.83),1.619,0.,WAVE,CYAN)
@@ -56,10 +66,10 @@ static func studio(shell):
 
 static func hall(shell):
 	var north = shell.get_node("North")
-	signboard(north,Vector3(-2.32,1.66,-3.36),1.32,0.,FOX,ROSE)
+	print_panel(north,Vector3(-2.32,1.66,-3.36),1.22,0.,false)
 	signboard(north,Vector3(2.48,1.66,-3.36),1.32,0.,LEVEL,CYAN)
 	signboard(shell.get_node("South"),Vector3(2.4,1.66,3.36),1.32,PI,METRO,CYAN)
-	signboard(shell.get_node("South"),Vector3(-2.4,1.66,3.36),1.32,PI,LEVEL,CYAN)
+	print_panel(shell.get_node("South"),Vector3(-2.4,1.66,3.36),1.22,PI,true)
 	for s in [-1,1]:
 		var side = shell.get_node("East" if s==1 else "West")
 		steam(side,2.52*s,-2.62,ROSE if s < 0 else CYAN)

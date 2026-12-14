@@ -23,7 +23,7 @@ func _ready():
 	furnish()
 	paint.shader = preload("res://shaders/room.gdshader")
 	paint.set_shader_parameter("finish_map",preload("res://assets/neon/alloy.png"))
-	paint.set_shader_parameter("left_light",preload("res://assets/neon/lisa.png"))
+	paint.set_shader_parameter("left_light",preload("res://assets/neon/broadcast.png"))
 	paint.set_shader_parameter("right_light",preload("res://assets/neon/level.png"))
 	paint.set_shader_parameter("skyline",preload("res://assets/art/vector.png"))
 	add_child(shell)

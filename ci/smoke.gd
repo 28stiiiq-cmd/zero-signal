@@ -224,6 +224,10 @@ func run():
 		street.player.position.z = -3
 		for j in 128: street.step(.1)
 		for car in street.cars: assert(absf(car.position.x) > 8.5)
+		assert(street.stopped == [true,true])
+		street.player.position.z = -16
+		street.step(.1)
+		assert(street.stopped == [false,false])
 		assert(street.rain.multimesh.visible_instance_count == 1900)
 		street.set_effects(.6)
 		assert(not street.people[6].visible)
