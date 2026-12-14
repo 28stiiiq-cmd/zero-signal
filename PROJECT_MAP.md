@@ -1,11 +1,12 @@
 # Карта ZERO SIGNAL
 
-Текущая ветка игры — `feature/neon-0.3.1`. Пролог находится в cinematics/prologue.gd, таймер в systems/qte_manager.gd, результат в flags.radio. Вывески и эффекты задаются в episodes/ep01/neon.gd, уровни детализации в room.gd. Далее — улица. Состояние этапа и результаты проверок находятся в начале [журнала](DEVELOPMENT_STATUS.md). Сценарий и критерии — [ТЗ](MASTER_SPEC.md), разделы 7 и 22–27.
+Текущая ветка игры — `feature/lower-city-0.4.0`. Пролог находится в cinematics/prologue.gd, таймер в systems/qte_manager.gd, результат в flags.radio. Вывески и эффекты задаются в episodes/ep01/neon.gd, уровни детализации в room.gd. Следующая сцена начинается у шлюза 07. Состояние этапа и результаты проверок находятся в начале [журнала](DEVELOPMENT_STATUS.md). Сценарий и критерии — [ТЗ](MASTER_SPEC.md), разделы 7 и 22–27.
 
 | Задача | Точки входа |
 | --- | --- |
 | Запуск и состояния | project.godot → main.tscn → main.gd. Переходы между меню, исследованием, диалогами, паузой и итогами |
 | Сцены | systems/scene_manager.gd → episodes/ep01/room.gd, apartment.gd и corridor.gd. Коллизии, ближайшая точка взаимодействия и видимость стен |
+| Нижний город | episodes/ep01/street.gd и street.tscn, переход в main.gd. Генераторы квартала, вывесок и звука в tools/block07.py, neon.py и rain.py |
 | История | dialogues/ep01.json → systems/dialogue_manager.gd и choice_manager.gd. Пара текстов RU, EN. Условия и последствия зависят от состояния |
 | Прогресс | systems/game_state.gd, save_manager.gd. Контрольная точка story.json и резервная копия. Настройки в settings_manager.gd |
 | Управление | characters/player_controller.gd, main.gd, ui/stick.gd. Раздельные индексы касаний для ходьбы и обзора |
