@@ -1,16 +1,14 @@
 extends CharacterBody3D
 
 var yaw := 0.0
-var elevation := 0.60
+var elevation := 0.32
 var sensitivity := 1.0
 var camera := Camera3D.new()
 var axis := Vector2.ZERO
 var move_finger := -1
 var look_finger := -1
-var model := Node3D.new()
-var limbs: Array[Node3D] = []
-var phase := 0.0
-var stride := 0.0
+var model = preload("res://assets/models/kai.scn").instantiate()
+var pose
 var reach := 0.0
 
 func _ready():
@@ -22,58 +20,20 @@ func _ready():
 	collision.position.y = 0.9
 	add_child(collision)
 	add_child(model)
-	# Articulated blockout. Local forward is -Z.
-	var coat = "203954"
-	var dark = "11192e"
-	var trim = "ffb648"
-	part(model,Vector3(0,1.08,0),Vector3(0.52,0.64,0.31),coat)
-	part(model,Vector3(0,0.85,0),Vector3(0.54,0.12,0.34),dark)
-	part(model,Vector3(0,1.36,0),Vector3(0.58,0.13,0.38),trim)
-	part(model,Vector3(0,1.58,0),Vector3(0.4,0.4,0.38),"e4aa80")
-	part(model,Vector3(0,1.76,0),Vector3(0.47,0.2,0.45),dark)
-	part(model,Vector3(0,1.6,0.13),Vector3(0.45,0.23,0.18),dark)
-	part(model,Vector3(0,1.09,0.17),Vector3(0.35,0.4,0.12),dark)
-	part(model,Vector3(0,1.13,0.24),Vector3(0.23,0.048,0.025),trim).rotation.z = 0.55
-	for side in [-1,1]:
-		part(model,Vector3(side*0.102,1.58,-0.196),Vector3(0.066,0.04,0.025),dark)
-		part(model,Vector3(side*0.17,1.78,-0.14),Vector3(0.15,0.28,0.19),dark).rotation.z = side*0.26
-		var leg := Node3D.new()
-		leg.position = Vector3(0.137*side,0.82,0)
-		model.add_child(leg)
-		part(leg,Vector3(0,-0.37,0),Vector3(0.21,0.72,0.24),dark)
-		part(leg,Vector3(0,-0.725,-0.04),Vector3(0.23,0.18,0.34),"29374a")
-		var arm := Node3D.new()
-		arm.position = Vector3(0.35*side,1.33,0)
-		model.add_child(arm)
-		part(arm,Vector3(0,-0.23,0),Vector3(0.162,0.54,0.25),coat if side == 1 else dark)
-		part(arm,Vector3(0,-0.16,0),Vector3(0.17,0.09,0.26),trim)
-		part(arm,Vector3(0,-0.54,0),Vector3(0.15,0.17,0.2),dark)
-		limbs.append_array([leg,arm])
+	pose = preload("res://characters/pose.gd").new(model)
 	add_child(camera)
 	camera.current = true
-	camera.fov = 58
+	camera.fov = 54
 	aim()
-
-func part(parent: Node3D, pos: Vector3, dims: Vector3, color: String):
-	var mesh := MeshInstance3D.new()
-	var box := BoxMesh.new()
-	box.size = dims
-	var material := StandardMaterial3D.new()
-	material.albedo_color = Color(color)
-	box.material = material
-	mesh.mesh = box
-	mesh.position = pos
-	parent.add_child(mesh)
-	return mesh
 
 func aim():
 	var offset := Vector3(0,sin(elevation),cos(elevation)).rotated(Vector3.UP,yaw)
-	camera.position = Vector3.UP*0.92+offset*4.85
-	camera.look_at(global_position+Vector3.UP*0.92)
+	camera.position = Vector3.UP*1.04+offset*4.02
+	camera.look_at(global_position+Vector3.UP*1.04)
 
 func orbit(delta: Vector2):
 	yaw = wrapf(yaw-delta.x*0.005*sensitivity,-PI,PI)
-	elevation = clampf(elevation+delta.y*0.004*sensitivity,0.28,1.12)
+	elevation = clampf(elevation+delta.y*0.004*sensitivity,0.08,1.08)
 	aim()
 
 func touch(event: InputEvent, center: Vector2) -> bool:
@@ -119,10 +79,5 @@ func step(delta: float, active: bool):
 		velocity.y = 0
 		if motion.length() > 0.1:
 			model.rotation.y = lerp_angle(model.rotation.y,atan2(-motion.x,-motion.z),minf(delta*14,1))
-	stride = move_toward(stride,velocity.length()/3.65,delta*6)
-	phase += delta*(6.5+stride*5)
-	model.position.y = abs(sin(phase))*0.055*stride
-	for i in limbs.size():
-		limbs[i].rotation.x = sin(phase)*0.63*stride*(1 if i in [0,3] else -1)
 	reach = maxf(0,reach-delta)
-	limbs[3].rotation.x += sin(reach*PI/0.55)*1.2
+	pose.animate(delta,velocity.length()/3.65,reach)
