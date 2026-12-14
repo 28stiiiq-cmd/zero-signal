@@ -90,7 +90,7 @@ func use():
 		_: story.start(spot.key,state.data)
 
 func show_dialogue():
-	scenes.current.player.portrait(true)
+	scenes.current.player.portrait(true,story.id,story.line.speaker,settings.local(story.line.text))
 	scenes.current.update_walls()
 	mode = "dialogue"
 	view.dialogue(story,settings.values.timer)

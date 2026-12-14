@@ -3,7 +3,7 @@ extends CharacterBody3D
 var yaw := 0.0
 var elevation := 0.32
 var sensitivity := 1.0
-var camera := Camera3D.new()
+var camera := preload("res://cinematics/portrait.gd").new()
 var axis := Vector2.ZERO
 var move_finger := -1
 var look_finger := -1
@@ -81,22 +81,24 @@ func step(delta: float, active: bool):
 			model.rotation.y = lerp_angle(model.rotation.y,atan2(-motion.x,-motion.z),minf(delta*14,1))
 	reach = maxf(0,reach-delta)
 	pose.animate(delta,velocity.length()/3.65,reach)
+	if in_portrait: camera.step_shot(delta)
 
 var in_portrait := false
 var previous_facing := 0.0
 
-func portrait(enabled: bool):
-	if in_portrait == enabled: return
-	in_portrait = enabled
+func portrait(enabled: bool, key := "", speaker := "", text := ""):
 	if enabled:
-		previous_facing = model.rotation.y
-		model.rotation.y = 0.16
-		camera.fov = 46
-		camera.position = Vector3(.84,1.58,-.94)
-		camera.look_at(global_position+Vector3.UP*1.49)
-		camera.h_offset = .473
-	else:
+		if not in_portrait:
+			previous_facing = model.rotation.y
+			model.rotation.y = 0.16
+		in_portrait = true
+		if camera.cue != key:
+			var tension = 1.0 if speaker == "signal" else (.35 if speaker == "client" else 0.0)
+			camera.frame(key,tension)
+			pose.react(key,speaker,text,tension)
+	elif in_portrait:
+		in_portrait = false
+		pose.react("","","",0.0)
 		model.rotation.y = previous_facing
-		camera.fov = 54
-		camera.h_offset = 0
+		camera.release_shot()
 		aim()
