@@ -1,12 +1,25 @@
 config_version=5
+
 [application]
 config/name="ZERO SIGNAL"
+config/version="0.0.3"
 run/main_scene="res://main.tscn"
+config/features=PackedStringArray("4.4", "GL Compatibility")
+config/icon="res://signal.svg"
+boot_splash/show_image=false
+boot_splash/bg_color=Color(0.063, 0.09, 0.133, 1)
+
 [display]
 window/size/viewport_width=960
 window/size/viewport_height=540
 window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
 window/handheld/orientation=0
+
+[internationalization]
+locale/fallback="ru"
+
 [rendering]
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
+textures/vram_compression/import_etc2_astc=true

@@ -4,6 +4,7 @@ var terminal_pos = Vector3(2.6,0,-2.0)
 var dialog: PanelContainer
 var status: Label
 var interact: Button
+var hud: Control
 var flags: Dictionary = {}
 var touch_dirs: Dictionary = {}
 const SAVE = "user://zero_signal.json"
@@ -74,6 +75,7 @@ func _ready():
 	var camera = Camera3D.new()
 	add_child(camera)
 	camera.current = true
+	camera.fov = 60.0
 	camera.position = Vector3(0,8,9)
 	camera.look_at(Vector3.ZERO)
 	if FileAccess.file_exists(SAVE):
@@ -82,80 +84,138 @@ func _ready():
 			flags = data
 	build_ui()
 
+const ACCENT = Color("57eee0")
+const COMPLETE = "Демо завершено. Решение сохранено локально."
+
+func panel_style(fill: Color, edge: Color) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = fill
+	style.border_color = edge
+	style.set_border_width_all(1)
+	style.set_corner_radius_all(8)
+	style.set_content_margin_all(8)
+	return style
+
 func make_button(parent: Node, title: String, action: Callable) -> Button:
-	var b = Button.new()
+	var b := Button.new()
 	b.text = title
-	b.custom_minimum_size = Vector2(90,48)
+	b.focus_mode = Control.FOCUS_NONE
+	b.custom_minimum_size = Vector2(90, 50)
+	b.add_theme_font_size_override("font_size", 18)
+	b.add_theme_stylebox_override("normal", panel_style(Color("192c3d"), Color("396073")))
+	b.add_theme_stylebox_override("hover", panel_style(Color("1d4350"), ACCENT))
+	b.add_theme_stylebox_override("pressed", panel_style(Color("17645e"), ACCENT))
+	b.add_theme_stylebox_override("disabled", panel_style(Color("132131"), Color("263c51")))
+	b.add_theme_color_override("font_disabled_color", Color("8ba3b7"))
 	parent.add_child(b)
-	b.pressed.connect(action)
+	if action.is_valid():
+		b.pressed.connect(action)
 	return b
 
 func build_ui():
-	var layer = CanvasLayer.new()
+	var layer := CanvasLayer.new()
 	add_child(layer)
-	var root = Control.new()
-	layer.add_child(root)
-	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hud = Control.new()
+	layer.add_child(hud)
+	hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var title := Label.new()
+	hud.add_child(title)
+	title.position = Vector2(44, 20)
+	title.text = "ZERO SIGNAL   /   ЭПИЗОД 01"
+	title.modulate = ACCENT
 	status = Label.new()
-	root.add_child(status)
-	status.position = Vector2(20,15)
-	status.text = "ZERO SIGNAL / EP01\nПодойдите к бирюзовому терминалу"
-	var pad = GridContainer.new()
+	hud.add_child(status)
+	status.position = Vector2(44, 46)
+	status.text = COMPLETE if flags.has("first_reply") else "Подойдите к бирюзовому терминалу"
+	var pad := GridContainer.new()
+	pad.name = "Movement"
 	pad.columns = 3
-	root.add_child(pad)
-	pad.position = Vector2(20,350)
-	for d in [Vector2.ZERO,Vector2.UP,Vector2.ZERO,Vector2.LEFT,Vector2.DOWN,Vector2.RIGHT]:
+	hud.add_child(pad)
+	pad.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	pad.offset_left = 44
+	pad.offset_top = -166
+	var arrows := {Vector2.UP:"↑", Vector2.DOWN:"↓", Vector2.LEFT:"←", Vector2.RIGHT:"→"}
+	for d in [Vector2.ZERO, Vector2.UP, Vector2.ZERO, Vector2.LEFT, Vector2.DOWN, Vector2.RIGHT]:
 		if d == Vector2.ZERO:
-			var blank = Control.new()
-			blank.custom_minimum_size = Vector2(70,60)
-			pad.add_child(blank)
+			pad.add_child(Control.new())
 		else:
-			var b = Button.new()
-			b.text = {Vector2.UP:"↑",Vector2.DOWN:"↓",Vector2.LEFT:"←",Vector2.RIGHT:"→"}[d]
-			b.custom_minimum_size = Vector2(70,60)
-			pad.add_child(b)
+			var b := make_button(pad, arrows[d], Callable())
+			b.add_theme_font_size_override("font_size", 27)
+			b.custom_minimum_size = Vector2(70, 64)
 			b.button_down.connect(func(): touch_dirs[b] = d)
 			b.button_up.connect(func(): touch_dirs.erase(b))
-	interact = make_button(root,"Терминал [E]",open_dialog)
-	interact.position = Vector2(745,440)
+	interact = make_button(hud, "Терминал" if OS.has_feature("mobile") else "Терминал [E]", open_dialog)
+	interact.custom_minimum_size = Vector2(160, 64)
+	interact.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	interact.offset_left = -204
+	interact.offset_top = -98
+	interact.offset_right = -44
+	interact.offset_bottom = -34
 	dialog = PanelContainer.new()
-	root.add_child(dialog)
-	dialog.position = Vector2(240,90)
-	dialog.custom_minimum_size = Vector2(480,350)
+	layer.add_child(dialog)
+	dialog.custom_minimum_size = Vector2(480, 350)
+	dialog.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	dialog.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	dialog.grow_vertical = Control.GROW_DIRECTION_BOTH
+	var panel := panel_style(Color("0c1928"), Color("399b9b"))
+	panel.set_content_margin_all(22)
+	dialog.add_theme_stylebox_override("panel", panel)
 	dialog.hide()
+
+func close_dialog():
+	dialog.hide()
+	hud.show()
 
 func open_dialog():
 	if player.position.distance_to(terminal_pos) > 2.3 or dialog.visible:
 		return
 	touch_dirs.clear()
+	hud.hide()
 	for child in dialog.get_children():
 		dialog.remove_child(child)
 		child.queue_free()
-	var content = VBoxContainer.new()
+	var content := VBoxContainer.new()
+	content.add_theme_constant_override("separation", 8)
 	dialog.add_child(content)
-	var label = Label.new()
-	label.text = "ЗАКАЗЧИК\nЕсть срочная доставка. Оплата тройная."
+	var speaker := Label.new()
+	speaker.text = "ЗАКАЗЧИК"
+	speaker.modulate = ACCENT
+	content.add_child(speaker)
+	var label := Label.new()
+	label.text = "Есть срочная доставка. Оплата тройная."
+	label.add_theme_font_size_override("font_size", 19)
 	content.add_child(label)
 	var replies = ["Согласен.","Сначала подробности.","Слишком подозрительно.","[Промолчать]"]
 	for i in range(replies.size()):
 		make_button(content,replies[i],func(): choose(i,content,label))
-	make_button(content,"Закрыть",func(): dialog.hide())
+	make_button(content, "Закрыть", close_dialog)
 	dialog.show()
 
 func choose(i: int, content: VBoxContainer, label: Label):
-	flags["first_reply"] = i
-	flags["trait"] = ["pragmatism","curiosity","caution","restraint"][i]
-	var file = FileAccess.open(SAVE,FileAccess.WRITE)
+	var updated := flags.duplicate()
+	updated["first_reply"] = i
+	updated["trait"] = ["pragmatism","curiosity","caution","restraint"][i]
+	var file := FileAccess.open(SAVE, FileAccess.WRITE)
+	var saved := false
 	if file:
-		file.store_string(JSON.stringify(flags))
+		file.store_string(JSON.stringify(updated))
+		file.flush()
+		saved = file.get_error() == OK
+		file.close()
+	if saved:
+		flags = updated
 	label.text = ["Координаты отправлены.","Контейнер с данными. Это всё.","Предложение действует сегодня.","Координаты у тебя."][i]
 	for child in content.get_children():
 		if child is Button:
 			child.hide()
 	make_button(content,"Завершить демо",func():
-		dialog.hide()
-		status.text = "Демо завершено. Решение сохранено локально.")
+		close_dialog()
+		status.text = COMPLETE if saved else "Не удалось сохранить решение. Повторите у терминала.")
+
+func _notification(what):
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_APPLICATION_PAUSED:
+		touch_dirs.clear()
 
 func _physics_process(delta):
 	var direction = Vector2.ZERO
